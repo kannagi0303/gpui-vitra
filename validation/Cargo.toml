@@ -1,0 +1,16 @@
+[workspace]
+
+[package]
+name = "vitra-render-check"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+gpui = { version = "=0.3.0", default-features = false, features = ["bench-support"] }
+gpui_renderer_wgpu = { path = "../crates/gpui_renderer_wgpu", features = ["bench-support"] }
+vitra-glass = { path = "../crates/vitra-glass" }
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[profile.dev]
+debug = 0

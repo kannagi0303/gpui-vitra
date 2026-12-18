@@ -1,0 +1,21 @@
+[package]
+name = "gpui-vitra"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+vitra-glass = { path = "crates/vitra-glass" }
+gpui = { version = "=0.3.0", default-features = false }
+
+[target.'cfg(any(windows, target_os = "linux"))'.dependencies]
+gpui = "=0.3.0"
+gpui-component = "=1.0.0"
+gpui-base = { version = "=1.0.0", default-features = false, features = ["gpui-pre"] }
+gpui-kit-assets = "=1.0.0"
+[target.'cfg(target_os = "linux")'.dependencies]
+gpui_platform_linux = { path = "crates/gpui_platform_linux" }
+
+[target.'cfg(windows)'.dependencies]
+gpui_platform_windows = { path = "crates/gpui_platform_windows" }
+gpui_renderer_d3d11 = { path = "crates/gpui_renderer_d3d11" }
