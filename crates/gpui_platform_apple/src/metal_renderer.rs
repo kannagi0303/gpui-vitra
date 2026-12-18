@@ -650,7 +650,11 @@ impl MetalRenderer {
 
         command_buffer.commit();
         command_buffer.waitUntilCompleted();
-
+        anyhow::ensure!(
+            command_buffer.status() == objc2_metal::MTLCommandBufferStatus::Completed,
+            "Metal frame failed: {:?}",
+            command_buffer.error()
+        );
         read_texture_to_image(&target_texture)
     }
 

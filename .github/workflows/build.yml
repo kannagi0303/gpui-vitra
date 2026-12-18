@@ -68,7 +68,7 @@ jobs:
       - name: Render GPUI scenes with native Metal
         if: steps.metal.outputs.available == 'true'
         run: |
-          "$CARGO_TARGET_DIR/debug/vitra-render-check"
+          MTL_DEBUG_LAYER=1 "$CARGO_TARGET_DIR/debug/vitra-render-check"
           echo "Metal scene validation passed." >> "$GITHUB_STEP_SUMMARY"
       - name: Upload Metal scenes
         if: always() && steps.metal.outputs.available == 'true'

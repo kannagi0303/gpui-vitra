@@ -86,7 +86,7 @@ fn render(
     let [r, g, b, a] = image.get_pixel(100, 64).0;
     assert!(
         r > 250 && g < 5 && b < 5 && a == 255,
-        "foreground order: {name}"
+        "foreground order: {name}, RGBA={r},{g},{b},{a}"
     );
     image
 }

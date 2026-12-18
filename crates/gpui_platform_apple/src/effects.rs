@@ -97,7 +97,7 @@ impl Effects {
             };
             let desc = MTLTextureDescriptor::new();
             desc.setPixelFormat(target.pixelFormat());
-            desc.setUsage(MTLTextureUsage::ShaderRead);
+            desc.setUsage(MTLTextureUsage::ShaderRead | MTLTextureUsage::RenderTarget);
             desc.setStorageMode(MTLStorageMode::Private);
             // SAFETY: nonempty bounds are clamped to the source texture. Only
             // floating panes use a mip chain and their size matches the copy.
@@ -105,7 +105,8 @@ impl Effects {
                 desc.setWidth(width);
                 desc.setHeight(height);
                 if blur {
-                    desc.setMipmapLevelCount(1 + width.max(height).ilog2().min(5) as usize);
+                    // Metal generates the entire mip chain, including levels below the lens sampling range.
+                    desc.setMipmapLevelCount(1 + width.max(height).ilog2() as usize);
                 }
             }
             *slot = Some(
