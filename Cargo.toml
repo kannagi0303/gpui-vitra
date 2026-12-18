@@ -8,7 +8,7 @@ publish = false
 vitra-glass = { path = "crates/vitra-glass" }
 gpui = { version = "=0.3.0", default-features = false }
 
-[target.'cfg(any(windows, target_os = "linux"))'.dependencies]
+[target.'cfg(any(windows, target_os = "linux", target_os = "macos"))'.dependencies]
 gpui = "=0.3.0"
 gpui-component = "=1.0.0"
 gpui-base = { version = "=1.0.0", default-features = false, features = ["gpui-pre"] }
@@ -19,3 +19,6 @@ gpui_platform_linux = { path = "crates/gpui_platform_linux" }
 [target.'cfg(windows)'.dependencies]
 gpui_platform_windows = { path = "crates/gpui_platform_windows" }
 gpui_renderer_d3d11 = { path = "crates/gpui_renderer_d3d11" }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+gpui_platform_macos = { path = "crates/gpui_platform_macos", features = ["font-kit"] }

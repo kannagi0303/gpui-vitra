@@ -8,9 +8,15 @@ publish = false
 
 [dependencies]
 gpui = { version = "=0.3.0", default-features = false, features = ["bench-support"] }
-gpui_renderer_wgpu = { path = "../crates/gpui_renderer_wgpu", features = ["bench-support"] }
+
 vitra-glass = { path = "../crates/vitra-glass" }
 image = { version = "0.25", default-features = false, features = ["png"] }
 
 [profile.dev]
 debug = 0
+
+[target.'cfg(target_os = "macos")'.dependencies]
+gpui_platform_apple = { path = "../crates/gpui_platform_apple", features = ["bench-support"] }
+
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+gpui_renderer_wgpu = { path = "../crates/gpui_renderer_wgpu", features = ["bench-support"] }

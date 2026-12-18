@@ -1,9 +1,12 @@
-//! Render deterministic scenes through GPUI's real WGPU batch loop without a window.
+//! Render deterministic scenes through GPUI's native batch loop without a window.
 use gpui::{
     BorderStyle, Bounds, ContentMask, DevicePixels, Hsla, PlatformHeadlessRenderer, Quad, Scene,
     hsla, point, size,
 };
-use gpui_renderer_wgpu::WgpuHeadlessRenderer;
+#[cfg(target_os = "macos")]
+use gpui_platform_apple::metal_renderer::MetalHeadlessRenderer as Renderer;
+#[cfg(not(target_os = "macos"))]
+use gpui_renderer_wgpu::WgpuHeadlessRenderer as Renderer;
 use image::RgbaImage;
 use vitra_glass::{
     Glass,
@@ -30,7 +33,7 @@ fn quad(x: f32, y: f32, w: f32, h: f32, fill: Hsla, border: Hsla) -> Quad {
 }
 
 fn render(
-    renderer: &mut WgpuHeadlessRenderer,
+    renderer: &mut Renderer,
     name: &str,
     light: bool,
     glass: bool,
@@ -96,7 +99,7 @@ fn changed(a: &RgbaImage, b: &RgbaImage) -> usize {
 }
 fn main() {
     std::fs::create_dir_all("render-output").unwrap();
-    let mut renderer = WgpuHeadlessRenderer::new().unwrap();
+    let mut renderer = Renderer::new().unwrap();
     let base = render(&mut renderer, "base", false, false, None);
     let glass = render(&mut renderer, "glass", false, true, None);
     let aura = render(&mut renderer, "aura", false, false, Some(0.));

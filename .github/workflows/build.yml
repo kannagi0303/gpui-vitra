@@ -24,7 +24,7 @@ jobs:
           - os: ubuntu-latest
             scope: Glass + WGPU + Gallery
           - os: macos-latest
-            scope: Shared Glass
+            scope: Glass + Metal + Gallery
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -39,11 +39,44 @@ jobs:
           sudo apt-get install -y libfontconfig1-dev libfreetype-dev libwayland-dev \
             libxkbcommon-x11-dev libx11-xcb-dev libxcb1-dev libx11-dev libasound2-dev \
             libssl-dev libvulkan1 mesa-vulkan-drivers pkg-config
+      - name: Check Xcode Metal toolchain
+        if: runner.os == 'macOS'
+        run: |
+          if ! xcrun -sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun -sdk macosx metal --version
+          fi
       - name: Build gpui-vitra
         run: cargo +stable build --locked --lib
       - name: Build standalone Gallery
-        if: runner.os != 'macOS'
         run: cargo +stable build --locked --manifest-path gallery/Cargo.toml
+      - name: Build native Metal scene validation
+        if: runner.os == 'macOS'
+        run: cargo +stable build --locked --manifest-path validation/Cargo.toml
+      - name: Check Metal GPU availability
+        id: metal
+        if: runner.os == 'macOS'
+        run: |
+          device="$(xcrun swift -e 'import Metal; print(MTLCreateSystemDefaultDevice()?.name ?? "")')"
+          if [[ -n "$device" ]]; then
+            echo "Metal device: $device"
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Metal shaders compiled, no GPU exposed. Rendering skipped."
+            echo "Metal compiled. No GPU available for scene validation." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Render GPUI scenes with native Metal
+        if: steps.metal.outputs.available == 'true'
+        run: |
+          "$CARGO_TARGET_DIR/debug/vitra-render-check"
+          echo "Metal scene validation passed." >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload Metal scenes
+        if: always() && steps.metal.outputs.available == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-metal-scenes
+          path: render-output/*.png
+          if-no-files-found: error
       - name: Render GPUI scenes with Vulkan Lavapipe
         if: runner.os == 'Linux'
         run: |

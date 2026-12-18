@@ -1,34 +1,34 @@
-//! Shared Glass data on all platforms. The window and effect runtime are available on Windows and Linux.
+//! Shared Glass data on all platforms. The window and effect runtime are available on Windows, Linux and macOS.
 pub use gpui;
 // A downstream crate can alias Vitra as gpui for macros emitting ::gpui paths.
 pub use gpui::*;
-#[cfg(any(windows, target_os = "linux"))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
 pub use gpui_component as component;
 pub use vitra_glass::Glass;
 
-#[cfg(any(windows, target_os = "linux"))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
 mod effects;
-#[cfg(any(windows, target_os = "linux"))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
 pub use effects::{AuraLight, glass};
 
 pub mod prelude {
     pub use crate::Glass;
-    #[cfg(any(windows, target_os = "linux"))]
+    #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
     pub use crate::{AuraLight, Vitra, glass};
     pub use gpui::{
         self, App, AppContext, Context, IntoElement, Render, Window, div, prelude::*, px, rgb, rgba,
     };
-    #[cfg(any(windows, target_os = "linux"))]
+    #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
     pub use gpui_component::{
         Root,
         button::{Button, ButtonVariants},
     };
 }
 
-#[cfg(any(windows, target_os = "linux"))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
 pub struct Vitra;
 
-#[cfg(any(windows, target_os = "linux"))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
 impl Vitra {
     /// Use the Vitra platform for window creation, with the standard component assets.
     pub fn run(start: impl FnOnce(&mut gpui::App) + 'static) -> Result<(), String> {
@@ -39,6 +39,8 @@ impl Vitra {
         let platform = std::rc::Rc::new(platform);
         #[cfg(target_os = "linux")]
         let platform = gpui_platform_linux::current_platform(false);
+        #[cfg(target_os = "macos")]
+        let platform = std::rc::Rc::new(gpui_platform_macos::MacPlatform::new(false));
         gpui::Application::with_platform(platform)
             .with_assets(gpui_kit_assets::AllAssets)
             .run(move |cx| {

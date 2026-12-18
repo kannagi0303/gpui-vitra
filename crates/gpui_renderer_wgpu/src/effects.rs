@@ -22,7 +22,14 @@ fn pipeline(
 ) -> RenderPipeline {
     let module = device.create_shader_module(ShaderModuleDescriptor {
         label: Some(entry),
-        source: ShaderSource::Wgsl(format!("{}\n{}", include_str!("fullscreen.wgsl"), code).into()),
+        source: ShaderSource::Wgsl(
+            format!(
+                "{}\n{}",
+                include_str!("../../../shaders/fullscreen.wgsl"),
+                code
+            )
+            .into(),
+        ),
     });
     device.create_render_pipeline(&RenderPipelineDescriptor {
         label: Some(entry),
@@ -144,7 +151,7 @@ impl Effects {
         let glass = concat!(
             include_str!("../../../shaders/glass.wgsl"),
             "\n",
-            include_str!("lens.wgsl")
+            include_str!("../../../shaders/lens.wgsl")
         );
         let blit = include_str!("blit.wgsl");
         Self {
@@ -347,7 +354,7 @@ impl Effects {
                     resource: BindingResource::Sampler(&self.sampler),
                 },
                 BindGroupEntry {
-                    binding: 2,
+                    binding: 3,
                     resource: buf.as_entire_binding(),
                 },
             ],
