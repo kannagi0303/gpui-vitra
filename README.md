@@ -69,3 +69,9 @@ The target platform selects its own backend. Glass and Aura Light share [WGSL so
 | macOS | Metal | Library and Gallery build, scene rendering when a Metal device is available |
 
 The rendered scenes exercise effects. Check interactive control states separately in the Gallery.
+
+## License
+
+The original code in [gpui-vitra](src), [vitra-glass](crates/vitra-glass) and the [shared WGSL shaders](shaders) is available under the [MIT License](LICENSE-MIT).
+
+The GPUI platform and renderer crates under `crates/gpui_platform_*` and `crates/gpui_renderer_*` retain their Apache-2.0 licenses. Each crate includes its own LICENSE-APACHE file and upstream notices.
