@@ -13,6 +13,7 @@ pub(super) struct Effects {
     glass: Retained<ProtocolObject<dyn MTLRenderPipelineState>>,
     aura: Retained<ProtocolObject<dyn MTLRenderPipelineState>>,
     sampler: Retained<ProtocolObject<dyn MTLSamplerState>>,
+    overlay_depth: Retained<ProtocolObject<dyn MTLDepthStencilState>>,
     snapshots: [Option<Texture>; 4],
 }
 
@@ -52,6 +53,11 @@ impl Effects {
                 true,
             )
         };
+        // Effect triangles sit at z=0. Metal requires a real state even
+        // when painter order alone determines visibility.
+        let depth = MTLDepthStencilDescriptor::new();
+        depth.setDepthCompareFunction(MTLCompareFunction::Always);
+        depth.setDepthWriteEnabled(false);
         let desc = MTLSamplerDescriptor::new();
         desc.setMinFilter(MTLSamplerMinMagFilter::Linear);
         desc.setMagFilter(MTLSamplerMinMagFilter::Linear);
@@ -62,6 +68,9 @@ impl Effects {
             sampler: device
                 .newSamplerStateWithDescriptor(&desc)
                 .context("Vitra sampler")?,
+            overlay_depth: device
+                .newDepthStencilStateWithDescriptor(&depth)
+                .context("Vitra overlay depth")?,
             snapshots: Default::default(),
         })
     }
@@ -97,7 +106,7 @@ impl Effects {
             };
             let desc = MTLTextureDescriptor::new();
             desc.setPixelFormat(target.pixelFormat());
-            desc.setUsage(MTLTextureUsage::ShaderRead | MTLTextureUsage::RenderTarget);
+            desc.setUsage(MTLTextureUsage::ShaderRead);
             desc.setStorageMode(MTLStorageMode::Private);
             // SAFETY: nonempty bounds are clamped to the source texture. Only
             // floating panes use a mip chain and their size matches the copy.
@@ -105,8 +114,7 @@ impl Effects {
                 desc.setWidth(width);
                 desc.setHeight(height);
                 if blur {
-                    // Metal generates the entire mip chain, including levels below the lens sampling range.
-                    desc.setMipmapLevelCount(1 + width.max(height).ilog2() as usize);
+                    desc.setMipmapLevelCount(1 + width.max(height).ilog2().min(5) as usize);
                 }
             }
             *slot = Some(
@@ -208,7 +216,7 @@ impl MetalRenderer {
             }
         }
         encoder.setScissorRect(clip);
-        encoder.setDepthStencilState(None);
+        encoder.setDepthStencilState(Some(&fx.overlay_depth));
         // SAFETY: fullscreen.wgsl derives a triangle entirely from vertex_id.
         unsafe {
             encoder.drawPrimitives_vertexStart_vertexCount(MTLPrimitiveType::Triangle, 0, 3);
