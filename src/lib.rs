@@ -7,14 +7,23 @@ pub use gpui_component as component;
 pub use vitra_glass::{Glass, aura::AuraLayer};
 
 #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
+pub mod controls;
+#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
 mod effects;
+#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
+pub mod theme;
 #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
 pub use effects::{AuraLight, glass};
 
 pub mod prelude {
     pub use crate::{AuraLayer, Glass};
     #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
-    pub use crate::{AuraLight, Vitra, glass};
+    pub use crate::{
+        AuraLight, Vitra,
+        controls::{Checkbox, Toggle},
+        glass,
+        theme::{SurfaceStyle, VitraTheme},
+    };
     pub use gpui::{
         self, App, AppContext, Context, IntoElement, Render, Window, div, prelude::*, px, rgb, rgba,
     };

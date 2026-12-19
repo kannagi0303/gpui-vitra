@@ -5,10 +5,23 @@ use vitra_glass::aura::{AuraLayer, ambient_uniforms};
 
 /// Paint as the first child inside a relative container, before its foreground.
 pub fn glass(material: Glass, radius: f32) -> impl IntoElement {
+    glass_surface(material, move |_| radius)
+}
+
+pub(crate) fn round_glass(material: Glass) -> impl IntoElement {
+    glass_surface(material, |height| height * 0.5)
+}
+
+fn glass_surface(material: Glass, radius: impl Fn(f32) -> f32 + 'static) -> impl IntoElement {
     canvas(
         |_, _, _| (),
         move |bounds, _, window, cx| {
-            material.paint_themed(bounds, radius, window, !cx.theme().is_dark());
+            material.paint_themed(
+                bounds,
+                radius(bounds.size.height.into()),
+                window,
+                !cx.theme().is_dark(),
+            );
         },
     )
     .absolute()
