@@ -4,7 +4,7 @@ pub use gpui;
 pub use gpui::*;
 #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
 pub use gpui_component as component;
-pub use vitra_glass::Glass;
+pub use vitra_glass::{Glass, aura::AuraLayer};
 
 #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
 mod effects;
@@ -12,7 +12,7 @@ mod effects;
 pub use effects::{AuraLight, glass};
 
 pub mod prelude {
-    pub use crate::Glass;
+    pub use crate::{AuraLayer, Glass};
     #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
     pub use crate::{AuraLight, Vitra, glass};
     pub use gpui::{
