@@ -18,7 +18,7 @@ The Gallery is a separate application. Depending on the library does not build t
 | Fields & progress | Compare editable, read-only and disabled fields. Drag the slider to update progress. |
 | Materials | Compare the 11 glass surfaces against the untreated reference pattern. |
 
-Switch Light/Dark and Flat/Glass independently. Turn Aura Light off to compare edges against a stationary background. Use Tab to inspect focus, then hover and press to compare feedback.
+Switch Light/Dark and Flat/Glass independently. Choose an accent or leave it off. Enable Aura Light to inspect refraction over a moving background. Use Tab to inspect focus, then hover and press to compare feedback.
 
 ## Use the library
 
@@ -35,25 +35,28 @@ Import `gpui_vitra::controls::Button` explicitly for the Vitra button. The prelu
 
 ## Customize the theme
 
-GPUI Component owns the color palette, light/dark mode, typography and focus styling. [VitraTheme](src/theme.rs) controls the surface style (Glass by default) and selection metrics. Changing the surface alone preserves the application's palette.
+[Vitra::run](src/lib.rs) installs the default Glass theme with a neutral palette. Use [VitraTheme](src/theme.rs) to change selection metrics and surface style. Use `apply_with` to change light/dark mode or the palette. The optional customization runs after the defaults on each palette change.
 
 ```rust
 use gpui_vitra::{
-    App,
-    component::{Theme, ThemeMode},
-    theme::{SurfaceStyle, VitraTheme},
+    App, rgb,
+    component::ThemeMode,
+    theme::{Palette, SurfaceStyle, VitraTheme},
 };
 
 fn use_light_flat(cx: &mut App) {
-    Theme::change(ThemeMode::Light, None, cx);
     let mut theme = VitraTheme::current(cx);
     theme.surface = SurfaceStyle::Flat;
     theme.selection.checked_opacity = 0.9;
-    theme.apply(cx);
+    let palette = Palette {
+        accent: Some((74, 144, 226)),
+        customize: Some(|t| t.primary = rgb(0x285ec9).into()),
+    };
+    theme.apply_with(ThemeMode::Light, palette, cx);
 }
 ```
 
-Apply custom palette overrides with `Theme::update` after changing modes. For visual comparisons, match the palette, UI scale and backdrop as well as the surface style. A glass lens samples the scene drawn beneath it in the application window.
+For a surface-only change, edit `VitraTheme::current(cx)` and call `apply(cx)` to retain the palette. Use `Palette::current(cx).panel(dark, aura_strength)` for the window fill. For visual comparisons, match the palette, UI scale and backdrop as well as the surface style. A glass lens samples the scene drawn beneath it in the application window.
 
 ## Rendering
 

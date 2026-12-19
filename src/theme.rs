@@ -1,7 +1,9 @@
-//! Surface policy for Vitra controls. GPUI Component owns colors, light/dark
-//! mode, typography, focus rings and motion.
+//! Vitra surface policy and GPUI Component palette.
 pub mod metrics;
+mod palette;
 use gpui::{App, Global, Pixels, px};
+use gpui_component::{Theme, ThemeMode};
+pub use palette::Palette;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum SurfaceStyle {
@@ -50,10 +52,25 @@ impl VitraTheme {
     }
 
     pub fn apply(self, cx: &mut App) {
-        if cx.try_global::<Self>() != Some(&self) {
+        if cx
+            .try_global::<Self>()
+            .is_none_or(|old| old.surface != self.surface)
+        {
+            self.apply_with(Theme::global(cx).mode, Palette::current(cx), cx);
+        } else if Self::current(cx) != self {
             cx.set_global(self);
             cx.refresh_windows();
         }
+    }
+
+    /// Install the mode, material and palette together on startup or preference changes.
+    pub fn apply_with(self, mode: ThemeMode, palette: Palette, cx: &mut App) {
+        // Reload even for same-mode switches so Flat recovers the registered
+        // component colors for properties that only Glass overrides.
+        Theme::change(mode, None, cx);
+        cx.set_global(self);
+        cx.set_global(palette);
+        Theme::update(cx, |theme| palette.configure(theme, self.glass_enabled()));
     }
 
     pub fn glass_enabled(self) -> bool {

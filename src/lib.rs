@@ -22,7 +22,7 @@ pub mod prelude {
         AuraLight, Vitra,
         controls::{Checkbox, Toggle},
         glass,
-        theme::{SurfaceStyle, VitraTheme},
+        theme::{Palette, SurfaceStyle, VitraTheme},
     };
     pub use gpui::{
         self, App, AppContext, Context, IntoElement, Render, Window, div, prelude::*, px, rgb, rgba,
@@ -54,6 +54,7 @@ impl Vitra {
             .with_assets(gpui_kit_assets::AllAssets)
             .run(move |cx| {
                 gpui_component::init(cx);
+                theme::VitraTheme::default().apply(cx);
                 start(cx);
             });
         Ok(())

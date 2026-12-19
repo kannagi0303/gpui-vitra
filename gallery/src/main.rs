@@ -11,13 +11,13 @@ use gpui_vitra::component::{
     slider::{SliderEvent, SliderState},
 };
 use gpui_vitra::component::{Theme, ThemeMode};
-use gpui_vitra::controls::Toggle;
+use gpui_vitra::controls::{Select, Toggle};
 use gpui_vitra::prelude::*;
 use std::time::{Duration, Instant};
 
 fn main() -> Result<(), String> {
     Vitra::run(|cx| {
-        Theme::change(ThemeMode::Dark, None, cx);
+        VitraTheme::current(cx).apply_with(ThemeMode::Dark, Palette::current(cx), cx);
         let bounds = Bounds::centered(None, size(px(920.), px(700.)), cx);
         cx.on_window_closed(|cx, _| {
             if cx.windows().is_empty() {
@@ -93,7 +93,7 @@ impl Gallery {
             scroll: ScrollHandle::default(),
             aura: AuraLight::default(),
             start: Instant::now(),
-            aura_on: true,
+            aura_on: false,
             timer_pending: false,
             switches: [false, true],
             checks: [false, true],
@@ -137,14 +137,14 @@ impl Gallery {
                 .when(chosen, |b| b.bg(cx.theme().primary.opacity(0.17)))
         };
         let colors = group().children([("Light", false), ("Dark", true)].map(|(name, value)| {
-            chip(name, value == dark).on_click(cx.listener(move |_, _, w, cx| {
-                Theme::change(
+            chip(name, value == dark).on_click(cx.listener(move |_, _, _, cx| {
+                VitraTheme::current(cx).apply_with(
                     if value {
                         ThemeMode::Dark
                     } else {
                         ThemeMode::Light
                     },
-                    Some(w),
+                    Palette::current(cx),
                     cx,
                 );
                 cx.notify();
@@ -161,6 +161,27 @@ impl Gallery {
                     cx.notify();
                 }))
             }),
+        );
+        let accent = Select::new(
+            "palette-accent",
+            Palette::current(cx).accent,
+            [
+                (None, "No accent"),
+                (Some((74, 144, 226)), "Blue"),
+                (Some((145, 111, 224)), "Purple"),
+                (Some((220, 104, 158)), "Pink"),
+                (Some((83, 164, 112)), "Green"),
+                (Some((224, 136, 69)), "Orange"),
+                (Some((120, 132, 150)), "Slate"),
+            ]
+            .map(|(color, label)| (color, label.to_owned())),
+            |accent, _, cx| {
+                let palette = Palette {
+                    accent,
+                    ..Palette::current(cx)
+                };
+                VitraTheme::current(cx).apply_with(Theme::global(cx).mode, palette, cx);
+            },
         );
         let aura = Toggle::new("aura")
             .label("Aura Light")
@@ -219,6 +240,7 @@ impl Gallery {
                     )
                     .child(colors)
                     .child(finish)
+                    .child(accent)
                     .child(aura),
             )
             .child(tabs)
@@ -297,7 +319,7 @@ impl Render for Gallery {
         div()
             .relative()
             .size_full()
-            .bg(theme.background)
+            .bg(Palette::current(cx).panel(theme.is_dark(), if self.aura_on { 1. } else { 0. }))
             .text_color(theme.foreground)
             .when(self.aura_on, |d| d.child(self.aura.ambient(seconds)))
             .child(
