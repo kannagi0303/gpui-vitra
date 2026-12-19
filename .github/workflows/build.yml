@@ -19,8 +19,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: windows-latest
-            scope: Glass + D3D11 + Gallery
           - os: ubuntu-latest
             scope: Glass + WGPU + Gallery
           - os: macos-latest

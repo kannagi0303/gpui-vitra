@@ -62,9 +62,9 @@ For a surface-only change, edit `VitraTheme::current(cx)` and call `apply(cx)` t
 
 The target platform selects its own backend. Glass and Aura Light share [WGSL sources](shaders).
 
-| Target | Backend | Automated coverage |
+| Target | Backend | Verification |
 | --- | --- | --- |
-| Windows | Direct3D 11 | Library and Gallery build |
+| Windows | Direct3D 11 | Local build and interactive Gallery checks |
 | Linux | WGPU | Library and Gallery build, scene rendering via Vulkan Lavapipe |
 | macOS | Metal | Library and Gallery build, scene rendering when a Metal device is available |
 
