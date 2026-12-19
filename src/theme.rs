@@ -1,5 +1,6 @@
 //! Surface policy for Vitra controls. GPUI Component owns colors, light/dark
 //! mode, typography, focus rings and motion.
+pub mod metrics;
 use gpui::{App, Global, Pixels, px};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

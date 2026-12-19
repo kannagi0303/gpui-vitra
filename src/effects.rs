@@ -12,7 +12,10 @@ pub(crate) fn round_glass(material: Glass) -> impl IntoElement {
     glass_surface(material, |height| height * 0.5)
 }
 
-fn glass_surface(material: Glass, radius: impl Fn(f32) -> f32 + 'static) -> impl IntoElement {
+pub(crate) fn glass_surface(
+    material: Glass,
+    radius: impl Fn(f32) -> f32 + 'static,
+) -> gpui::Canvas<()> {
     canvas(
         |_, _, _| (),
         move |bounds, _, window, cx| {
