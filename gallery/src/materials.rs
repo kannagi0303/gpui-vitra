@@ -3,14 +3,14 @@ use gpui_vitra::controls::surface;
 use gpui_vitra::prelude::*;
 use gpui_vitra::{Div, FontWeight};
 
-const COLORS: [u32; 5] = [0x42cbb6, 0x55a6fa, 0x9882ff, 0xeb78b3, 0xffa763];
+pub(super) use crate::spec::COLORS;
 
 pub(super) fn mark() -> Div {
     div().flex().items_center().gap(px(2.)).children(
         COLORS
             .into_iter()
-            .zip([12., 19., 24., 19., 12.])
-            .map(|(color, h)| div().rounded_full().w(px(4.)).h(px(h)).bg(rgb(color))),
+            .zip(crate::spec::MARK.map(f32::from))
+            .map(|(color, h)| div().rounded_full().w(px(5.)).h(px(h)).bg(rgb(color))),
     )
 }
 
@@ -62,7 +62,7 @@ pub(super) fn showcase(cx: &App) -> Div {
                 div()
                     .text_sm()
                     .text_color(cx.theme().muted_foreground)
-                    .child(name),
+                    .child(crate::tr(name)),
             ),
         );
     }
@@ -70,11 +70,15 @@ pub(super) fn showcase(cx: &App) -> Div {
         .flex()
         .flex_col()
         .gap_3()
-        .child(div().font_weight(FontWeight::SEMIBOLD).child(if enabled {
-            "Player lens"
-        } else {
-            "Flat reference · Switch to Glass to see refraction"
-        }))
+        .child(
+            div()
+                .font_weight(FontWeight::SEMIBOLD)
+                .child(crate::tr(if enabled {
+                    "Player lens"
+                } else {
+                    "Flat reference · Switch to Glass to see refraction"
+                })),
+        )
         .child(
             div()
                 .relative()
@@ -100,7 +104,7 @@ pub(super) fn showcase(cx: &App) -> Div {
         .child(
             div()
                 .font_weight(FontWeight::SEMIBOLD)
-                .child("Material samples"),
+                .child(crate::tr("Material samples")),
         )
         .child(grid)
 }

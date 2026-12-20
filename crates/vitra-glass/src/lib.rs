@@ -118,10 +118,14 @@ impl GlassPlan {
             let (kind, radius, layer) = if (q.border_color.h == BORDER
                 || q.border_color.h == LIGHT_BORDER)
                 && color.h == BRUSH
-                && (1.0..=Glass::CardFrost as u8 as f32).contains(&(q.border_color.s * 16.))
+                && ((1.0..=11.0).contains(&(q.border_color.s * 16.)) || (12.0..13.0).contains(&(q.border_color.s * 16.)))
             {
                 dpi = (color.a * 16. / q.border_color.a.max(0.00001)).clamp(0.25, 16.);
-                let kind = (q.border_color.s * 16.).round() as u32;
+                // Slot 12 encodes zoom, bend, blur and bezel in a 20-bit fraction.
+                // Preserve the existing player snapshot path on every backend.
+                let slot = q.border_color.s * 16.;
+                let custom = slot >= 12.;
+                let kind = if custom { 5 } else { slot.round() as u32 };
                 let layer = match kind {
                     1 | 7 | 9 => Layer::Content,
                     5 => Layer::Player,
@@ -136,7 +140,11 @@ impl GlassPlan {
                 } else {
                     0
                 };
-                (kind | flags, q.border_color.l * 256., layer)
+                let params = if custom {
+                    let bits = ((slot - 12.) * 1_048_576.).round() as u32;
+                    (1 << 25) | ((bits & 65535) << 8) | ((bits >> 16) << 26)
+                } else { 0 };
+                (kind | flags | params, q.border_color.l * 256., layer)
             } else if color.h == popover.h
                 && color.s == popover.s
                 && (color.l == popover.l || color.l == day.l)

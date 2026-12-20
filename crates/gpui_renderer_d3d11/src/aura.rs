@@ -3,6 +3,8 @@ use super::*;
 pub use vitra_glass::aura::AuraLayer;
 pub(super) struct Pipeline {
     fragment: ID3D11PixelShader,
+    gallery: ID3D11PixelShader,
+    history:[Option<(ID3D11Texture2D,ID3D11ShaderResourceView,u32,u32)>;3],
     blend: ID3D11BlendState,
     uniforms: Option<ID3D11Buffer>,
 }
@@ -14,6 +16,8 @@ impl Pipeline {
                 device,
                 include_bytes!(concat!(env!("OUT_DIR"), "/aura.cso")),
             )?,
+            gallery:create_fragment_shader(device,include_bytes!(concat!(env!("OUT_DIR"), "/gallery.cso")))?,
+            history:Default::default(),
             blend: create_color_blend_state(device, D3D11_BLEND_ONE)?,
             uniforms: create_constant_buffer::<[u8; 352]>(device)?,
         })
@@ -37,13 +41,40 @@ impl D3D11Renderer {
         self.draw_quads(cursor, range.end - cursor)
     }
 
-    fn draw_aura(&self, index: u32, bytes: [u8; 352]) -> Result<()> {
+    fn draw_aura(&mut self, index: u32, bytes: [u8; 352]) -> Result<()> {
         let ctx = &self
             .devices
             .as_ref()
             .context("devices missing")?
             .device_context;
-        let pipeline = &self.pipelines.aura;
+        let pipeline = &mut self.pipelines.aura;
+        let mode = -f32::from_le_bytes(bytes[8..12].try_into().unwrap());
+        let gallery=mode>=101. && mode<=108.;
+        let pass=if gallery{mode as u32-100}else{0};
+        let slot=match pass{4|6=>1,5|7=>2,_=>0};
+        // Snapshots are private to the desktop compositor, never shared with a glass pane.
+        if matches!(pass,2|4|5){
+            let device=&self.devices.as_ref().context("devices missing")?.device;
+            let target=self.resources.as_ref().and_then(|r|r.render_target.as_ref()).context("target missing")?;
+            // SAFETY: same device and matching resource descriptors. All views
+            // are unbound after the previous composite and before copying.
+            unsafe{
+                let mut desc=D3D11_TEXTURE2D_DESC::default();
+                target.GetDesc(&mut desc);
+                if pipeline.history[slot].as_ref().is_none_or(|s| (s.2,s.3)!=(desc.Width,desc.Height)){
+                    desc.BindFlags=D3D11_BIND_SHADER_RESOURCE.0 as u32;
+                    desc.MiscFlags=0;
+                    let mut tex=None;
+                    device.CreateTexture2D(&desc,None,Some(&mut tex))?;
+                    let tex=tex.context("desktop snapshot")?;
+                    let mut view=None;
+                    device.CreateShaderResourceView(&tex,None,Some(&mut view))?;
+                    pipeline.history[slot]=Some((tex,view.context("desktop view")?,desc.Width,desc.Height));
+                }
+                ctx.CopyResource(&pipeline.history[slot].as_ref().unwrap().0,target);
+            }
+            return Ok(())
+        }
         let base = &self.pipelines.quad_pipeline;
         base.ensure_range(index, 1)?;
         update_batch_start(
@@ -67,7 +98,7 @@ impl D3D11Renderer {
             slice::from_ref(&base.instances.view),
             D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP,
             &base.vertex,
-            &pipeline.fragment,
+            if gallery{&pipeline.gallery}else{&pipeline.fragment},
             &pipeline.blend,
             &base.depth_stencil_state,
         );
@@ -75,7 +106,13 @@ impl D3D11Renderer {
         // draw_quads. b2 is private to Aura and released after this draw.
         unsafe {
             ctx.PSSetConstantBuffers(2, Some(slice::from_ref(&pipeline.uniforms)));
+            if gallery{
+                let view=pipeline.history[slot].as_ref().map(|s|s.1.clone());
+                ctx.PSSetShaderResources(0,Some(&[view]));
+                ctx.PSSetSamplers(1,Some(&[self.globals.sampler.clone()]));
+            }
             ctx.DrawInstanced(4, 1, 0, 0);
+            if gallery{ctx.PSSetShaderResources(0,Some(&[None]));ctx.PSSetSamplers(1,Some(&[None]));}
             ctx.PSSetConstantBuffers(2, Some(&[None]));
         }
         Ok(())

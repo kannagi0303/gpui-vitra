@@ -9,7 +9,7 @@ publish = false
 vitra-glass = { path = "crates/vitra-glass" }
 gpui = { version = "=0.3.0", default-features = false }
 
-[target.'cfg(any(windows, target_os = "linux", target_os = "macos"))'.dependencies]
+[target.'cfg(any(windows, target_os = "linux", target_os = "macos", target_arch = "wasm32"))'.dependencies]
 gpui = "=0.3.0"
 gpui-component = "=1.0.0"
 gpui-base = { version = "=1.0.0", default-features = false, features = ["gpui-pre"] }

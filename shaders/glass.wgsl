@@ -58,9 +58,14 @@ fn vitra_glass(
 ) -> vec4f {
     let kind = flags & 255u;
     let day = (flags & (1u << 24u)) != 0u;
+    // Custom desktop panes share the player snapshot and its mip chain.
+    let custom = kind == 5u && (flags & (1u << 25u)) != 0u;
+    let zoom = 1.0 + f32((flags >> 8u) & 31u) * 0.03;
+    let bend = f32((flags >> 13u) & 31u) / 31.0;
+    let frostPx = f32((flags >> 18u) & 63u);
     let extent = size / dpi;
     let span = min(extent.x, extent.y);
-    let radius = min(corner, span * 0.5);
+    let radius = min(select(corner, floor(corner), custom), span * 0.5);
     let p = (pos - base) / dpi - extent * 0.5;
     let v = abs(p) - extent * 0.5 + radius;
     let outside = max(v, vec2f(0.0));
@@ -72,6 +77,7 @@ fn vitra_glass(
     let floating = kind == 5u || kind == 6u || kind == 9u;
     // Material sets the lens width. Only opposing edges limit its reach.
     var bezel: f32 = min(select(8.0, 5.0, thin), span * 0.5);
+    if (custom) { bezel = min(span * 0.5, 2.0 + f32((flags >> 26u) & 15u) * 7.0); }
     if (kind == 6u) { bezel = min(2.0, bezel); }
     let crystal = day && (kind == 2u || kind == 4u || kind == 8u);
     if (crystal) { bezel = min(4.0, bezel); }
@@ -95,7 +101,11 @@ fn vitra_glass(
     let origin = max(vec2f(0.0), floor(select(max(base, clip), base, floating)));
     let end = min(viewport, ceil(select(min(base + size, clip + clipSize), base + size, floating)));
     let texSize = vec2f(textureDimensions(image, 0));
-    let uv = clamp(pos - origin - normal * ray.x * dpi, vec2f(0.5), max(vec2f(0.5), end - origin - 0.5)) / texSize;
+    var samplePos = pos - normal * ray.x * dpi;
+    if (custom) {
+        samplePos = base + size * 0.5 + (p / zoom - normal * ray.x * bend * 1.6) * dpi;
+    }
+    let uv = clamp(samplePos - origin, vec2f(0.5), max(vec2f(0.5), end - origin - 0.5)) / texSize;
     var lod: f32 = select(0.0, clamp(round(log2(10.0 * dpi)), 3.0, 5.0), floating);
     if (kind == 5u) {
         // Preserve the refracted outline of the scrolling rows while softening
@@ -103,6 +113,7 @@ fn vitra_glass(
         let frost = mix(1.5, 4.0, smoothstep(0.0, bezel, depth));
         lod = clamp(log2(frost * dpi), 0.0, 5.0);
     }
+    if (custom) { lod = clamp(log2(max(1.0, frostPx * dpi)), 0.0, 5.0); }
     var glint: f32 = 0.0;
     if ((inset || field || kind == 9u) && depth < 1.6) {
         let cursorPos = mouse * (extent + 64.0) - 32.0;
@@ -172,6 +183,19 @@ fn vitra_glass(
     }
     let backdrop = textureSampleLevel(image, linear_sampler, uv, lod);
     var color: vec3f = backdrop.rgb * ray.y;
+    if (custom) {
+        let cursorPos = mouse * (extent + 64.0) - 32.0;
+        let light = 1.0 - smoothstep(0.0, 95.0, length(cursorPos - p - extent * 0.5));
+        let edge = 1.0 - smoothstep(0.0, 1.7, depth);
+        let optics = u32(round(fract(corner) * 65536.0));
+        let angle = f32((optics >> 7u) & 31u) * 0.19634954;
+        let strength = f32((optics >> 12u) & 15u) / 10.0;
+        let shine = 0.09 + strength * 0.4 * saturate(dot(normal, vec2f(cos(angle),sin(angle)))) + 0.20 * light;
+        let gray = dot(backdrop.rgb, vec3f(0.2126,0.7152,0.0722));
+        let sat = f32(optics & 127u) * 0.02;
+        let tinted = mix(vec3f(gray), backdrop.rgb, sat);
+        return vec4f(mix(tinted, vec3f(1.0), edge * shine), coverage * opacity);
+    }
     if (kind == 9u) {
         let top = pos.y / dpi - base.y / dpi;
         let bottom = extent.y - top;

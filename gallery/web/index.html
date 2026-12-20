@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070f20">
+  <title>Vitra</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23070f20'/%3E%3Crect x='4' y='11' width='4' height='10' rx='2' fill='%2342cbb6'/%3E%3Crect x='9' y='8' width='4' height='16' rx='2' fill='%2355a6fa'/%3E%3Crect x='14' y='5' width='4' height='22' rx='2' fill='%239882ff'/%3E%3Crect x='19' y='8' width='4' height='16' rx='2' fill='%23eb78b3'/%3E%3Crect x='24' y='11' width='4' height='10' rx='2' fill='%23ffa763'/%3E%3C/svg%3E">
+  <link data-trunk rel="copy-file" href="plex/LICENSE.txt">
+  <link data-trunk rel="rust" data-bin="vitra-gallery-web" data-wasm-opt="s">
+  <style>
+    html,body { margin:0; width:100%; height:100%; overflow:hidden; background:#070f20 }
+    canvas { display:block; width:100%; height:100%; outline:none }
+    #startup {
+      position:fixed; inset:0; z-index:9999; display:grid; place-items:center; overflow:auto;
+      isolation:isolate; color:#f5f8ff; text-align:center; font:14px/1.5 "Segoe UI",system-ui,sans-serif;
+      background:radial-gradient(ellipse at 28% 22%,#17687866,transparent 48%),
+        radial-gradient(ellipse at 77% 81%,#824e984f,transparent 54%),#070f20;
+      transition:opacity .32s ease;
+    }
+    #startup[hidden],#startup [hidden] { display:none }
+    #startup.ready { opacity:0; pointer-events:none }
+    #startup section { width:min(88vw,30rem); padding:2rem 0; transition:transform .32s ease }
+    #startup.ready section { transform:scale(1.05) }
+    .spectrum { display:flex; align-items:center; justify-content:center; gap:.09em; height:1em }
+    .spectrum i { width:.18em; height:var(--h); border-radius:1em; background:var(--c) }
+    .spectrum i:nth-child(1) { --c:#42cbb6; --h:50%; --delay:0s }
+    .spectrum i:nth-child(2) { --c:#55a6fa; --h:78%; --delay:.09s }
+    .spectrum i:nth-child(3) { --c:#9882ff; --h:100%; --delay:.18s }
+    .spectrum i:nth-child(4) { --c:#eb78b3; --h:78%; --delay:.27s }
+    .spectrum i:nth-child(5) { --c:#ffa763; --h:50%; --delay:.36s }
+    .ambient { position:absolute; z-index:-1; inset:0; overflow:hidden; pointer-events:none }
+    .ambient .spectrum { position:absolute; top:48%; left:53%; transform:translate(-50%,-50%) rotate(31deg); font-size:min(75vw,87vh); opacity:.22 }
+    .ambient i { background:linear-gradient(105deg,#fff9,var(--c) 7%,transparent 54%,var(--c) 93%,#fffc);
+      box-shadow:inset 1px 1px 2px #ffffffaa,0 0 .14em color-mix(in srgb,var(--c) 48%,transparent) }
+    .ambient::after { content:""; position:absolute; inset:0; background:radial-gradient(ellipse at center,#070f20b8,transparent 62%) }
+    #startup h1 { margin:0; display:flex; align-items:center; justify-content:center; gap:.35em;
+      font:750 clamp(38px,6vw,56px)/1.2 "Segoe UI",system-ui,sans-serif; letter-spacing:-.04em }
+    h1 .spectrum { font-size:.86em }
+    h1 i { animation:pulse 1.65s var(--delay) ease-in-out infinite; box-shadow:inset 0 1px 1px #ffffff80 }
+    @keyframes pulse { 0%,55%,100% { transform:scaleY(1) } 25% { transform:scaleY(.56); filter:brightness(1.35) } }
+    .track { margin:34px auto 14px; width:min(224px,70vw); height:3px; background:#ffffff20; border-radius:5px; overflow:hidden }
+    .track::before { content:""; display:block; height:100%; width:70%; border-radius:inherit;
+      background:linear-gradient(90deg,#42cbb6,#55a6fa,#9882ff,#eb78b3,#ffa763); animation:sweep 1.65s ease-in-out infinite }
+    @keyframes sweep { from { transform:translateX(-101%) } to { transform:translateX(145%) } }
+    #startup p { color:#d1dcee; margin:0; overflow-wrap:anywhere }
+    #startup small { position:absolute; bottom:5%; color:#9eaec6; letter-spacing:.18em; font-size:11px }
+    #startup a,#startup button { color:#ecf6ff; font:inherit; text-decoration:none; cursor:pointer; padding:.45em 1em;
+      border-radius:9px; border:1px solid #ffffff33; background:#ffffff12; display:inline-block; margin:1rem .25rem }
+    #startup button { background:#235dc3 }
+    #startup :is(a,button):hover { filter:brightness(1.3) }
+    #startup h2 { margin:1.6rem 0 .6rem }
+    #startup.error i { animation:none }
+    @media (prefers-reduced-motion:reduce) {
+      #startup,#startup * { transition:none; animation:none }
+      .track::before { animation:none; width:100% }
+    }
+    @media (max-height:320px) { #startup small { display:none } }
+  </style>
+</head>
+<body>
+  <main id="startup">
+    <div class="ambient" aria-hidden="true"></div>
+    <section>
+      <h1><span class="spectrum" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Vitra</h1>
+      <div class="track" role="progressbar" aria-label="Loading"></div>
+      <h2 hidden></h2>
+      <p role="status">Loading WebAssembly…</p>
+      <noscript>This demo requires JavaScript.</noscript>
+      <div id="recovery" hidden>
+        <button type="button">Retry</button>
+        <a href="https://github.com/kannagi0303/gpui-vitra">GitHub</a>
+      </div>
+    </section>
+    <small>GPUI &nbsp;·&nbsp; WEBGPU</small>
+  </main>
+  <script>
+    const panel = document.querySelector("#startup");
+    panel.querySelector(".ambient").append(panel.querySelector(".spectrum").cloneNode(true));
+    const statusLine = panel.querySelector("p");
+    const track = panel.querySelector(".track");
+    let preference;
+    try { preference = localStorage.getItem("vitra.gallery.language"); } catch {}
+    const lang = ["","en","zh","ja","ko"][preference] ||
+      navigator.languages.map(tag => tag.split("-")[0]).find(code => ["en","zh","ja","ko"].includes(code)) || "en";
+    const [loading, preparing, ready, retry] = {
+      en:["Loading WebAssembly…","Preparing WebGPU…","Opening Vitra…","Retry"],
+      zh:["正在載入 WebAssembly…","正在準備 WebGPU…","正在開啟 Vitra…","重試"],
+      ja:["WebAssembly を読み込み中…","WebGPU を準備中…","Vitra を起動中…","再試行"],
+      ko:["WebAssembly 불러오는 중…","WebGPU 준비 중…","Vitra 여는 중…","다시 시도"]
+    }[lang];
+    panel.lang = lang === "zh" ? "zh-Hant" : lang;
+    panel.querySelector("button").textContent = retry;
+    panel.querySelector("button").onclick = () => location.reload();
+    let failed = false, started = false;
+    function stage(message) {
+      statusLine.textContent = message;
+      track.setAttribute("aria-label", message);
+    }
+    stage(loading);
+    window.addEventListener("TrunkApplicationStarted", () => {
+      if (!failed && !started) stage(preparing);
+    }, {once:true});
+    window.vitraFailed = (message, title = "Vitra unavailable") => {
+      if (failed) return;
+      failed = true;
+      panel.hidden = false;
+      panel.className = "error";
+      const heading = panel.querySelector("h2");
+      heading.hidden = false;
+      heading.textContent = title;
+      statusLine.textContent = message;
+      track.hidden = true;
+      panel.querySelector("#recovery").hidden = false;
+    };
+    window.vitraReady = () => {
+      if (failed) return;
+      started = true;
+      stage(ready);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (failed) return;
+        panel.classList.add("ready");
+        setTimeout(() => { if (!failed) panel.hidden = true; }, 340);
+      }));
+    };
+    window.addEventListener("error", () => {
+      if (!panel.hidden) vitraFailed("Could not load Vitra. Reload the page to try again.");
+    });
+    window.addEventListener("unhandledrejection", () => {
+      if (!panel.hidden) vitraFailed("Could not start Vitra. Check your browser and GPU settings.");
+    });
+    if (!isSecureContext || !navigator.gpu) {
+      vitraFailed("Open this page over HTTPS or localhost in a WebGPU browser with hardware acceleration enabled.", "WebGPU is required");
+    }
+  </script>
+</body>
+</html>

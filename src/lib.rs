@@ -1,25 +1,27 @@
-//! Shared Glass data on all platforms. The window and effect runtime are available on Windows, Linux and macOS.
+//! Shared controls and effects for desktop and the WebGPU Gallery.
 pub use gpui;
 // A downstream crate can alias Vitra as gpui for macros emitting ::gpui paths.
 pub use gpui::*;
-#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos", target_arch = "wasm32"))]
 pub use gpui_component as component;
 pub use vitra_glass::{Glass, aura::AuraLayer};
 
-#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos", target_arch = "wasm32"))]
 pub mod controls;
-#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos", target_arch = "wasm32"))]
 mod effects;
-#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos", target_arch = "wasm32"))]
 pub mod theme;
-#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos", target_arch = "wasm32"))]
 pub use effects::{AuraLight, glass};
 
 pub mod prelude {
-    pub use crate::{AuraLayer, Glass};
     #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
+    pub use crate::Vitra;
+    pub use crate::{AuraLayer, Glass};
+    #[cfg(any(windows, target_os = "linux", target_os = "macos", target_arch = "wasm32"))]
     pub use crate::{
-        AuraLight, Vitra,
+        AuraLight,
         controls::{Checkbox, Toggle},
         glass,
         theme::{Palette, SurfaceStyle, VitraTheme},
@@ -27,7 +29,7 @@ pub mod prelude {
     pub use gpui::{
         self, App, AppContext, Context, IntoElement, Render, Window, div, prelude::*, px, rgb, rgba,
     };
-    #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
+    #[cfg(any(windows, target_os = "linux", target_os = "macos", target_arch = "wasm32"))]
     pub use gpui_component::{
         Root,
         button::{Button, ButtonVariants},

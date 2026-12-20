@@ -1,0 +1,8 @@
+[build]
+target = "index.html"
+dist = "dist"
+public_url = "./"
+
+[watch]
+watch = ["../build.rs", "../../prototypes", ".", "../src", "../../src", "../../shaders", "../../crates/vitra-glass", "../../crates/gpui_renderer_wgpu"]
+ignore = ["target", "dist"]

@@ -6,6 +6,8 @@ use wgpu::{util::DeviceExt, *};
 pub struct Effects {
     glass: RenderPipeline,
     aura: RenderPipeline,
+    gallery: RenderPipeline,
+    history:[Option<Texture>;3],
     mip: RenderPipeline,
     resolve: RenderPipeline,
     sampler: Sampler,
@@ -169,6 +171,8 @@ impl Effects {
                 "aura_fragment",
                 Some(BlendState::PREMULTIPLIED_ALPHA_BLENDING),
             ),
+            gallery:pipeline(device,format,include_str!("../../../shaders/gallery.wgsl"),"gallery_fragment",Some(BlendState::PREMULTIPLIED_ALPHA_BLENDING)),
+            history:Default::default(),
             mip: pipeline(device, format, blit, "downsample", None),
             resolve: pipeline(device, format, blit, "resolve", None),
             sampler: device.create_sampler(&SamplerDescriptor {
@@ -236,6 +240,28 @@ impl Effects {
         };
         let Some(s) = surface else {
             if let Some(bytes) = aura::resolve(q) {
+                let mode=-f32::from_le_bytes(bytes[8..12].try_into().unwrap());
+                if (101.0..=108.).contains(&mode){
+                    let pass=mode as u32-100;
+                    let slot=match pass{4|6=>1,5|7=>2,_=>0};
+                    let capture=matches!(pass,2|4|5);
+                    let history=&mut self.history[slot];
+                    if history.is_none() || (capture && history.as_ref().unwrap().size()!=t.size()){
+                        let (w,h)=if capture{(t.width(),t.height())}else{(1,1)};
+                        *history=Some(texture(device,t.format(),w,h,1,TextureUsages::COPY_DST));
+                    }
+                    let snap=history.as_ref().unwrap();
+                    if capture{
+                        encoder.copy_texture_to_texture(t.as_image_copy(),snap.as_image_copy(),t.size());
+                        return
+                    }
+                    let buf=uniform(device,&bytes);
+                    draw(device,encoder,target,&self.gallery,&[
+                        BindGroupEntry{binding:0,resource:BindingResource::TextureView(&snap.create_view(&Default::default()))},
+                        BindGroupEntry{binding:1,resource:BindingResource::Sampler(&self.sampler)},
+                        BindGroupEntry{binding:2,resource:buf.as_entire_binding()}],Some(clip));
+                    return
+                }
                 let buf = uniform(device, &bytes);
                 draw(
                     device,

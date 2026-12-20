@@ -52,8 +52,15 @@ pub fn compile(out: &Path, fxc: &Path) {
     // Glass is a library function called from GPUI's quad pixel shader.
     let (glass, _) = translate("../../shaders/glass.wgsl", false);
     fs::write(out.join("vitra_glass.hlsl"), glass).unwrap();
-    let (code, entry) = translate("../../shaders/aura.wgsl", true);
-    let path = out.join("aura.hlsl");
+    for name in ["aura","gallery"]{
+    let (code, entry) = translate(&format!("../../shaders/{name}.wgsl"), true);
+    // SM4.1 has one static sampler, no descriptor heaps or register spaces.
+    let code=if name=="gallery"{
+      let (pre,tail)=code.split_once("SamplerState nagaSamplerHeap[").expect("Naga sampler heap");
+      let (_,post)=tail.split_once("nagaGroup0SamplerIndexArray[1]];").expect("Gallery sampler binding");
+      format!("{pre}SamplerState smooth_sampler : register(s1);{post}")
+    }else{code};
+    let path = out.join(format!("{name}.hlsl"));
     fs::write(&path, code).unwrap();
     let result = Command::new(fxc)
         .args([
@@ -65,7 +72,7 @@ pub fn compile(out: &Path, fxc: &Path) {
             "/O3",
             "/Fo",
         ])
-        .arg(out.join("aura.cso"))
+        .arg(out.join(format!("{name}.cso")))
         .arg(path)
         .output()
         .expect("compile Aura with Windows SDK");
@@ -74,4 +81,5 @@ pub fn compile(out: &Path, fxc: &Path) {
         "Aura shader compilation failed: {}",
         String::from_utf8_lossy(&result.stderr)
     );
+}
 }

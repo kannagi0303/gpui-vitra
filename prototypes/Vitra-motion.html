@@ -1,0 +1,1482 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vitra · Motion</title>
+<style>
+*{box-sizing:border-box}
+:root{--action-h:25px;--action-pad:8px;--control-r:6px;--frame-r:8px;--hair:.85px;--caption-h:36px;--ui-text:13px}
+body{--ink:#f5f7ff;--soft:#c1cce0;--panel:#101929c9;--line:#ffffff29;--tile:#ffffff10;--edge:#ffffff45;--base:#070f20;--a:#3477eb;--ms:360ms;margin:0;background:var(--base);color:var(--ink);font:var(--ui-text) "Segoe UI",sans-serif;overflow:hidden;user-select:none;color-scheme:dark}
+body.day,#previous.day{--ink:#13263e;--soft:#485b73;--panel:#f7fbffce;--line:#28467829;--tile:#fff8;--edge:#ffffffed;--base:#deebff;color-scheme:light}
+body,body *,#previous *{transition-property:color,background-color,border-color,box-shadow,opacity,backdrop-filter,accent-color;transition-duration:var(--ms);transition-delay:var(--lag,0ms);transition-timing-function:ease}
+button,select,input{font:inherit;color:var(--ink);accent-color:var(--a);cursor:pointer}
+button,select{border:1px solid transparent;border-radius:9px;padding:9px 13px;background:transparent}
+button:hover,select:hover{background-color:var(--tile);border-color:var(--line)}
+:focus-visible{outline:2px solid #50baff}
+svg{width:19px;height:19px;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.wall,.sunlight{position:fixed;inset:0;pointer-events:none;z-index:-2;background:radial-gradient(ellipse at 68% 85%,#10556399,transparent 48%),radial-gradient(ellipse at 80% 5%,#47297499,transparent 56%)}
+.sunlight{opacity:0;background:linear-gradient(120deg,#d6e9ff,#fff8f1 70%,#ffdae6)}
+.day > .sunlight{opacity:1}
+#art{position:absolute;left:57%;top:46%;width:min(72vw,112vh);height:auto;transform:translate(-50%,-50%) rotate(31deg);overflow:visible;stroke:none}
+#art g{animation:float 8s ease-in-out infinite alternate;animation-delay:calc(var(--i)*-1.5s)}
+@keyframes float{to{transform:translateY(-32px)}}
+.still #art g{animation-play-state:paused}
+.glass{background:var(--panel);backdrop-filter:blur(26px) saturate(145%);border:1px solid var(--line);box-shadow:inset 0 1px var(--edge),0 16px 48px #05152b26}
+.flat .glass{background:var(--base)!important;backdrop-filter:blur(0) saturate(100%)}
+.flat{--edge:transparent}
+.flat .bar,.flat .row button:not(.primary):not([aria-pressed=true]),.flat .row select,.flat input[type=text],.flat .lab select{background-color:color-mix(in srgb,var(--ink) 10%,var(--base));box-shadow:none}
+.flat .row button,.flat nav button b,.flat .appicon,.flat .lab button,.flat .glass{box-shadow:none}
+.flat .app-window{box-shadow:0 7px 18px #06132a26}
+.flat nav button b,.flat .appicon{background-image:none}
+#glass[aria-pressed=true]{color:var(--ink);background-color:var(--tile);border-color:var(--line)}
+header,footer,.bar,.row,.brand,.tools,.lab,nav button,.buttons{display:flex;align-items:center;gap:10px}
+header,footer{position:fixed;left:0;right:0;justify-content:space-between;padding:0 22px}
+header{top:0;height:55px;z-index:5}
+.brand{font-size:21px;font-weight:650;padding:4px 6px;margin-left:-6px}
+#welcome{position:fixed;inset:60px 12px var(--lab-space,130px) min(50vw,var(--launcher-space,100px));display:grid;place-content:center;text-align:center;pointer-events:none;overflow:hidden}
+#welcome.dismissed{opacity:0}
+#welcome h1,.about h2{display:flex;align-items:center;justify-content:center;gap:14px;margin:0;font-size:clamp(30px,5vw,48px);letter-spacing:-.04em}
+#welcome h1 .mark,.about h2 .mark{transform:scale(1.3)}
+#welcome p,.about p{margin:8px 0;line-height:1.5}
+#welcome div.intro{padding:20px;background:radial-gradient(ellipse,var(--panel),transparent 72%);text-shadow:0 1px 5px var(--base)}
+#welcome small{color:inherit}
+nav b .mark,.appicon .mark{margin:0}
+.bar .appicon:has(.mark){position:relative}
+.bar .appicon .mark{position:absolute;transform:scale(.46)}
+.about{text-align:center;padding:8px 0;line-height:1.6}
+.about h2{font-size:32px}
+.about a{display:inline-block;padding:6px 10px;color:inherit;text-underline-offset:4px}
+#hint{position:fixed;bottom:var(--lab-space,130px);left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;text-align:center;pointer-events:none;z-index:24;opacity:0;transition:opacity .55s;border:1px solid var(--line);border-radius:14px;padding:8px 14px;background:var(--panel);backdrop-filter:blur(16px);line-height:1.45}
+#hint.visible{opacity:1;transition-duration:.2s}
+@media(prefers-reduced-motion:reduce){#hint,#hint.visible,#welcome{transition:none}}
+@media(max-height:380px){#welcome h1{display:none}#welcome div.intro{padding:0}}
+small,footer,.sub{font-size:12px;color:var(--soft);font-weight:400}
+.mark{display:flex;gap:2px;align-items:center;margin-right:3px}
+.mark i{display:block;width:5px;border-radius:9px}
+.tools{gap:3px}.tools button,.bar button{padding:8px}
+time{margin-left:9px;padding-left:16px;border-left:1px solid var(--line);font-variant-numeric:tabular-nums}
+#color i{display:block;width:16px;height:16px;border-radius:50%;background:var(--a);box-shadow:0 0 0 2px var(--edge)}
+nav{position:fixed;top:68px;left:13px;right:0;bottom:98px;pointer-events:none;--column:86px;--icon:49px}
+nav button{position:absolute;pointer-events:auto;width:var(--column);height:var(--pitch,90px);flex-direction:column;justify-content:center;gap:6px;padding:0;font:12px/15px "Segoe UI",sans-serif}
+nav.arranged button{transition:left .25s ease,top .25s ease,background-color var(--ms),color var(--ms)}
+nav button b:first-child{width:var(--icon);height:var(--icon);border-radius:calc(var(--icon)*.3);flex:none}
+nav.compact button span.caption{display:none}
+nav button b svg{width:55%;height:55%}
+@media(prefers-reduced-motion:reduce){nav.arranged button{transition:none}}
+nav button b,.appicon{display:grid;place-items:center;background:linear-gradient(145deg,#fff6,transparent 51%,#0002),var(--c);color:white;border-radius:15px;width:49px;height:49px;box-shadow:inset 0 1px 2px #fffc,inset 0 -2px 5px #0002,0 6px 15px #07112633;transition:transform .18s,box-shadow var(--ms) ease var(--lag,0ms)}
+nav button:hover b{transform:translateY(-3px) scale(1.06)}
+nav button.on:after{content:"";position:absolute;left:4px;top:calc(50% - 13px);width:5px;height:5px;background:var(--ink);border-radius:50%}
+nav.compact button.on:after{top:calc(50% - 2px)}
+.app-window{position:fixed;width:min(555px,calc(100vw - 132px));max-height:calc(100dvh - 180px);display:flex;flex-direction:column;border-radius:var(--frame-r);overflow:hidden;box-shadow:0 25px 90px #03081945,inset 0 1px var(--edge);transform-origin:center}
+[hidden]{display:none!important}
+.bar{flex:none;height:var(--caption-h);padding:0;gap:0;border-bottom:1px solid var(--line);cursor:move;touch-action:none;font-weight:600;background:var(--tile)}
+.bar .appicon{margin-left:12px;width:20px;height:20px;border-radius:6px}.bar .appicon svg{width:14px;height:14px}
+.bar strong{flex:1;padding-left:8px;font-size:13px;font-weight:600;color:color-mix(in srgb,var(--ink) 84%,transparent)}
+.app-window .bar{padding:0;gap:0}
+.app-window .bar button{width:42px;height:100%;padding:0;display:grid;place-items:center;border:0;border-radius:0}
+.app-window .bar button svg{width:13px;height:13px}
+.bar button:last-child:hover{background:#d73850;color:white}
+main{padding:16px;overflow:auto}
+h2{font-size:18px;margin:0 0 5px;letter-spacing:-.5px}
+.row{padding:10px 0;gap:8px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.row:last-child{border:0;padding-bottom:2px}
+.row>span:first-child{margin-right:auto;color:var(--soft)}
+.row button,.row select,input[type=text]{background:var(--tile);border:var(--hair) solid var(--line);box-shadow:inset 0 1px var(--edge);border-radius:var(--control-r);padding:0 var(--action-pad)}
+.row button:not(.toggle){min-width:64px}
+.row select{min-width:100px}
+.row input[type=text]{height:18px;border-radius:2px;padding:0 6px;font-size:var(--ui-text)}
+.row label{display:inline-flex;align-items:center;gap:6px}
+.row input[type=checkbox]{appearance:none;margin:0;width:16px;height:16px;border-radius:4px;border:var(--hair) solid var(--edge);background:var(--tile);display:grid;place-content:center}
+.row input[type=checkbox]:checked,.row .toggle[aria-pressed=true]{background-color:color-mix(in srgb,var(--a) 84%,transparent)}
+.row input[type=checkbox]:checked:before{content:"";width:8px;height:4px;border-left:1.6px solid white;border-bottom:1.6px solid white;transform:rotate(-45deg)}
+.row button:hover{border-color:var(--a)}
+.row .primary,.lab button.active{background:var(--a);color:white}
+.row .toggle{width:36px;height:20px;border-radius:10px;padding:1px;display:flex;align-items:center;flex:none}
+.toggle:before{content:"";display:block;width:16px;height:16px;border-radius:50%;background:rgb(255 255 255/.78);box-shadow:0 1px 5px #0005;transition:transform .2s}
+.toggle[aria-pressed=true]:before{transform:translateX(16px)}
+input{min-width:0;max-width:100%}
+.lab{position:fixed;bottom:36px;left:50%;transform:translateX(-50%);display:grid;width:min(594px,calc(100vw - 20px));padding:10px 12px;gap:8px;grid-template-columns:minmax(0,1fr);--action-h:32px;--ui-text:14px;--action-pad:10px;--control-r:8px}
+.lab-row,.lab-group{display:flex;align-items:center;gap:7px;min-width:0}
+.lab-row{gap:16px}
+.lab-group{flex:1}
+.lab select{background:var(--tile);border-color:var(--line);flex:1;min-width:0}
+.lab button{white-space:nowrap}
+.lab #replay{width:32px;padding:0}
+.lab #replay svg{width:17px;height:17px}
+.lab-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.lab-actions button{background-color:var(--tile);border-color:var(--line)}
+option{background:var(--base)}.lab label{color:var(--soft);font-size:13px}
+@media(max-width:560px){
+ .lab{--action-pad:6px;padding:9px;gap:7px}
+ .lab-row{gap:7px}
+ .lab-row:last-child{display:grid;grid-template-columns:minmax(0,1fr)}
+ .lab-actions{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .lab-actions button{min-width:0}
+}
+@media(max-width:365px){.lab{--ui-text:12px;--action-pad:3px}.lab-actions{gap:3px}}
+footer{bottom:0;height:33px;font-size:11px}
+@media(max-width:650px){header,footer{padding:0 8px}.brand small,.lab label{display:none}.brand{gap:4px;font-size:16px}.tools button{padding:5px}time{padding-left:6px;margin-left:2px}nav{left:0;bottom:132px;--column:72px}.app-window{width:calc(100vw - 85px);max-height:calc(100dvh - 210px)}main{padding:12px}.bar{gap:3px;padding:4px}.bar button{padding:5px}.row{gap:6px}}
+@media(prefers-reduced-motion:reduce){#art g{animation:none}}
+#halo{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 34% 23%,#46edff66,transparent 34%),radial-gradient(ellipse at 73% 75%,#ef62e366,transparent 37%),radial-gradient(ellipse at 89% 29%,#ffac4666,transparent 28%);transition:opacity .32s;animation:breathe 6s ease-in-out infinite alternate}
+@keyframes breathe{to{transform:scale(1.12) translateX(4%)}}
+.still #halo{opacity:0;animation-play-state:paused}
+#aura[aria-pressed=true]{color:#92f8ff;background-color:#46d6ff20;box-shadow:inset 0 0 0 1px #5dddef55}
+.day > header #aura[aria-pressed=true]{color:#006d83}
+#aura[aria-pressed=true] svg{fill:currentColor;filter:drop-shadow(0 0 4px #56ddeb)}
+#aura[aria-pressed=false]{opacity:.66}
+#status{position:fixed;top:66px;right:20px;padding:10px 16px;border-radius:12px;z-index:10;pointer-events:none}
+#previous{position:fixed;inset:0;pointer-events:none;z-index:20;isolation:isolate;background:var(--base);color:var(--ink);overflow:hidden}
+#previous,#previous *,body.snap,body.snap *{transition:none!important}
+#front{transition:none;position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:21;stroke:none}
+@media(prefers-reduced-motion:reduce){#halo{animation:none}}
+#lens{display:block;width:100%;height:auto;touch-action:none;cursor:grab;border-radius:13px;margin-top:14px;border:1px solid var(--edge)}
+#lens:active{cursor:grabbing}
+.lens-controls{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px}
+.lens-controls label{flex:1;min-width:110px;font-size:12px}
+.lens-controls output{float:right;font-variant-numeric:tabular-nums}
+.lens-controls input{display:block;width:100%;margin:8px 0}
+/* Sample on the animated window itself. Opacity and clip-path isolate child backdrops. */
+.app-window{
+ --frame-r:13px;z-index:2;
+ transition-property:background-color,border-color,box-shadow,color
+}
+.lab{z-index:9}body>header,#previous>header{z-index:10}
+:is(body,#previous):not(.flat)>.app-window{
+ background:color-mix(in srgb,var(--pane) var(--density),transparent);
+ border-color:var(--line);
+ box-shadow:0 18px 54px #04112744,0 3px 10px #04112722;
+ backdrop-filter:blur(var(--frost)) saturate(var(--sat))
+}
+@supports (backdrop-filter:blur(1px) url(#windowRim)){
+ :is(body,#previous):not(.flat)>.app-window{
+   backdrop-filter:blur(var(--frost)) saturate(var(--sat)) var(--refraction)
+ }
+}
+:is(body,#previous):not(.flat)>.app-window .bar{
+ background:linear-gradient(180deg,#ffffff0f,transparent),var(--tile);
+ border-bottom-color:var(--line)
+}
+body{--pane:var(--base);--density:65%;--frost:3px;--sat:125%}
+.app-window:not(.active-window) .bar strong{color:var(--soft)}
+:is(body,#previous):not(.flat)>.app-window{
+ --soft:#dce5f4;
+ --tile:#111c3445;
+ color:var(--ink)
+}
+:is(body,#previous).day:not(.flat)>.app-window{
+ --soft:#344761;
+ --tile:#ffffff70
+}
+:is(body,#previous)[data-material-name="Crystal"]:not(.flat)>.app-window{
+ --soft:#edf6ff;
+ border-color:#effaff6b;
+ box-shadow:0 8px 24px #05173340,0 1px 4px #07152938;
+ text-shadow:0 1px 3px #031026aa
+}
+:is(body,#previous)[data-material-name="Crystal"].day:not(.flat)>.app-window{
+ --soft:#172e47;border-color:#23385359;text-shadow:0 1px 3px #fff9
+}
+:is(body,#previous)[data-material-name="Dusk"]:not(.flat)>.app-window{
+ --ink:#fffaff;--soft:#ebddff;--tile:#21153961;--line:#f1ddff47
+}
+:is(body,#previous)[data-material-name="Dusk"].day:not(.flat)>.app-window{
+ --ink:#241935;--soft:#402953;--tile:#fff9;--line:#3c22503d
+}
+.app-window .row :is(.primary,.toggle[aria-pressed=true],input[type=checkbox]:checked){
+ background-color:color-mix(in srgb,var(--a) 84%,#081830);
+ color:white;text-shadow:none
+}
+.app-window .row .toggle:before{background:#fff}
+.app-window .row .toggle[aria-pressed=false]{background-color:#556276}
+.app-window .row input[type=checkbox]:not(:checked){border-color:var(--soft)}
+.app-window.active-window .bar{border-bottom-color:var(--edge)}
+nav button.foreground{background:var(--tile)}
+.picker{position:fixed;right:14px;top:62px;width:min(306px,94vw);z-index:15;border-radius:17px;padding:16px;max-height:calc(100dvh - 78px);overflow:auto}
+.picker h3{margin:0 0 13px;font-size:15px}
+.picker select,.picker button{background-color:var(--tile);border-color:var(--line)}
+.picker select{width:100%;margin-bottom:12px}
+.swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.swatches button{padding:0;aspect-ratio:1;border-radius:50%;background:var(--swatch);color:white;font-size:20px;text-shadow:0 1px 4px #0008}
+.swatches button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
+.picker label{display:block;margin:10px 0;font-size:13px}
+.picker output{float:right;color:var(--soft)}
+.picker input[type=range]{width:100%;display:block;margin:7px 0}
+.custom{display:flex;align-items:center;justify-content:space-between;margin-top:14px}
+.custom input{padding:0;border:none;background:none;width:46px}
+#lens{max-height:34vh;object-fit:contain;aspect-ratio:2;width:auto;max-width:100%;margin-inline:auto}
+.lens-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:9px 16px}
+#resetLens{background:var(--tile);border-color:var(--line)}
+@media(max-width:540px){.brand{font-size:14px}time{display:none}.tools button{padding:4px}}
+/* The lens itself samples the desktop. Its rim and pointer lighting are separate. */
+#lensDefs{position:fixed;width:0;height:0;pointer-events:none}
+.optic{position:fixed;z-index:25;touch-action:none;cursor:grab;isolation:auto;transition:none;outline-offset:4px}
+.optic:active{cursor:grabbing}
+.optic.locked{pointer-events:none}
+.optic:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+ background:linear-gradient(var(--light),#fff3,transparent 26%,transparent 75%,#c6eaff19);
+ box-shadow:inset 0 0 0 var(--stroke) #e2f9ff9c,inset 0 0 var(--shade) #03183166;
+ opacity:var(--shine)}
+#inspector{position:fixed;z-index:32;top:68px;right:18px;width:min(330px,calc(100vw - 18px));max-height:calc(100dvh - 90px);display:flex;flex-direction:column;overflow:hidden;border-radius:19px;box-shadow:0 20px 70px #06132955}
+#inspector .handle{display:flex;align-items:center;gap:6px;padding:9px 12px;border-bottom:1px solid var(--line);touch-action:none;cursor:move;font-weight:600}
+.handle span{flex:1}
+#inspector button,#inspector select{background-color:var(--tile);border-color:var(--line);padding:7px 9px;font-size:12px}
+#inspector button:hover{border-color:var(--a)}
+#inspector button[aria-pressed=true]{background:var(--a);color:white}
+#inspector .scrollArea{padding:12px 14px;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+#inspector .strip{display:flex;align-items:center;gap:6px;margin-bottom:9px;flex-wrap:wrap}
+#inspector .strip>*{flex:auto}
+#inspector details{border-top:1px solid var(--line);padding:9px 0}
+#inspector summary{cursor:pointer;font-size:13px;font-weight:600}
+#inspector .knobs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 14px;padding-top:12px}
+#inspector label{display:block;font-size:12px}
+#inspector output{float:right;color:var(--soft);font-variant-numeric:tabular-nums}
+#inspector input[type=range]{width:100%;display:block;margin:5px 0 0}
+#inspector small{display:block;line-height:1.45;margin:5px 0 10px}
+#inspector input[type=color]{width:34px;height:24px;border:0;padding:0;background:transparent}
+#lensDock{position:fixed;z-index:31;bottom:108px;right:14px;border-radius:18px;padding:8px 13px}
+#rimLight{position:fixed;inset:0;z-index:45;pointer-events:none;width:100%;height:100%;transition:none}
+body>.picker{z-index:36}
+#inspector .handle button{padding:5px}
+
+/* Shared desktop controls. Keep launchers and color swatches independent. */
+:is(.row,.lab,.picker,#inspector,main) :is(button:not(.toggle),select):not(.swatches button){
+ height:var(--action-h);padding:0 var(--action-pad);font:400 var(--ui-text) "Segoe UI",sans-serif;
+ border-radius:var(--control-r);border-width:var(--hair);line-height:normal
+}
+:is(.row,.lab,.picker,#inspector,main) button:not(.toggle):not(.swatches button){
+ display:inline-flex;align-items:center;justify-content:center;gap:5px
+}
+:is(.row,.lab,.picker,#inspector,main) :is(button,select) svg{width:14.4px;height:14.4px}
+:is(body,#previous):not(.flat) :is(.row,.lab,.picker,#inspector,main) :is(button,select):not(.swatches button):not([data-material]){
+ background-image:linear-gradient(180deg,#ffffff12,transparent 26%,transparent 79%,#0000000d);
+ border-color:var(--line);box-shadow:inset 0 1px var(--edge),inset 0 -1px #0002
+}
+:is(.row,.lab,.picker,#inspector,main) :is(button,select):hover:not(:disabled){filter:brightness(1.12)}
+:is(.row,.lab,.picker,#inspector,main) button:active:not(:disabled){filter:brightness(.89)}
+#inspector .handle{padding:4px 8px}
+#inspector,.picker{border-radius:var(--frame-r)}
+.lab.glass{border-radius:15px}
+.tools button{display:grid;place-items:center;width:var(--action-h);height:var(--action-h);padding:0;border-radius:var(--control-r)}
+.tools svg{width:14.4px;height:14.4px}
+#color i{width:13px;height:13px}
+#language{width:94px;height:30px;padding:0 5px;font-size:13px;background-color:var(--tile);border-color:var(--line)}
+@media(max-width:440px){#language{width:75px;font-size:12px;padding:0 1px}.tools{gap:1px}header{padding:0 4px}}
+@media(max-width:340px){.brand .mark{display:none}}
+html:not(:lang(en)) .lab-actions button{padding-inline:5px;font-size:13px;min-width:0}
+@media(min-width:561px){html:not(:lang(en)) .lab-actions{grid-template-columns:repeat(4,72px)}}
+@media(max-width:420px){html:not(:lang(en)) .lab-actions button{padding-inline:1px;font-size:12px}}
+</style>
+<div class="wall"></div><div class="sunlight"></div><div class="wall" style="background:none"><svg id="art" viewBox="0 0 800 740"></svg></div>
+<div id="halo"></div><header class="glass"><button class="brand" aria-label="About Vitra" title="About Vitra"><span class="mark"></span>Vitra <small>v0.1.0</small></button>
+<div class="tools">
+<select id="language" title="Language" aria-label="Language">
+ <option value="auto">Auto</option>
+ <option value="en" lang="en" translate="no">English</option>
+ <option value="zh-Hant" lang="zh-Hant" translate="no">繁體中文</option>
+ <option value="ja" lang="ja" translate="no">日本語</option>
+ <option value="ko" lang="ko" translate="no">한국어</option>
+</select>
+<button id="theme" title="Toggle theme · T"></button><button id="glass" title="Glass / Solid" data-icon="layers"></button><button id="finish" title="Window material and desktop hints" aria-expanded="false" aria-controls="materialsPanel"><svg viewBox="0 0 24 24"><path d="M3 6h6m4 0h8M3 12h11m4 0h3M3 18h3m4 0h11"/><circle cx="11" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></button><button id="color" title="Choose accent" aria-controls="palettePanel" aria-expanded="false"><i></i></button><button id="aura" title="Aura Light" data-icon="star"></button><time></time></div></header>
+<aside id="palettePanel" class="glass picker" hidden>
+<h3>Accent color</h3><div class="swatches"></div>
+<div class="custom"><label for="customColor">Custom color</label><input type="color" id="customColor" value="#3477eb"><button id="applyColor">Apply</button></div>
+</aside>
+<aside id="materialsPanel" class="glass picker" hidden>
+<h3>Window material</h3>
+<select id="materialList" aria-label="Window material"></select>
+<div id="adjustments"></div>
+<div class="custom"><button id="resetMaterial">Reset</button><small>Applies to all apps</small></div>
+<label><input id="hints" type="checkbox" checked> Show desktop hints</label>
+</aside>
+<svg id="lensDefs" aria-hidden="true"><defs>
+<filter id="windowRim" x="0" y="0" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feImage x="0" y="0" preserveAspectRatio="none" result="map"/>
+<feDisplacementMap in="SourceGraphic" in2="map" scale="8" xChannelSelector="R" yChannelSelector="G"/>
+</filter></defs></svg>
+<aside id="inspector" class="glass" hidden aria-label="Lens Inspector">
+ <div class="handle"><span>Lens Inspector</span><button id="addOptic" title="New lens">+ New</button><button id="hideOptics" aria-label="Hide inspector" data-icon="close"></button></div>
+ <div class="scrollArea">
+  <div class="strip"><select id="opticList" aria-label="Active lens"></select><button id="pinOptic">Freeze</button><button id="removeOptic">Remove</button></div>
+  <div class="strip"><select id="shape" aria-label="Lens shape"><option>Rounded</option><option>Circle</option><option>Capsule</option></select><button id="magnify">Magnifier</button></div>
+  <small id="opticHint"></small>
+  <div id="opticKnobs"></div>
+  <details open><summary>Proximity light · All glass</summary>
+   <div class="strip" style="margin-top:10px"><button id="lightPower" aria-pressed="true">Light on</button><label>Color <input type="color" id="lightHue" value="#ffffff"></label><button id="lightReset">Reset</button></div>
+   <div class="knobs" id="lightKnobs"></div>
+  </details>
+  <div class="strip"><button id="chart">Optical chart</button><button id="restoreOptic">Reset lens</button></div>
+  <small>Drag a lens anywhere. Double-click to edit. Press L to show or hide this panel.</small>
+ </div>
+</aside>
+<button id="lensDock" class="glass" hidden>Lens Inspector</button>
+<canvas id="rimLight" aria-hidden="true"></canvas>
+<section id="welcome"><div class="intro"><h1>Vitra</h1><p>Glass, light and motion for GPUI.</p><small>Open an app to start exploring.</small></div></section>
+<nav aria-label="Apps"></nav>
+<div id="hint" role="status" aria-atomic="true"></div>
+<template id="windowTemplate"><section class="glass app-window" hidden><div class="bar"><div class="appicon"></div><strong></strong><button data-icon="minus" title="Minimize" data-command="min"></button><button data-icon="square" title="Maximize / Restore" data-command="max"></button><button data-icon="close" title="Close" data-command="close"></button></div><main></main></section></template>
+<div class="lab glass" role="group" aria-label="Motion controls">
+<div class="lab-row">
+<div class="lab-group">
+<label for="modeFx">Transition</label><select id="modeFx" aria-label="Transition">
+<option selected>Glass Wave</option><option>Liquid Morph</option><option>Organic Dissolve</option>
+<option>Radial Reveal</option><option>Light Sweep</option><option>Ink Spread</option>
+<option>Pixel Dissolve</option><option>Aurora</option><option>Soft Fade</option></select>
+</div><div class="lab-group">
+<label for="playback">Playback</label><select id="playback" aria-label="Playback">
+<option>Full Screen</option><option>Simultaneous</option><option selected>Cascade</option><option>Ripple</option></select>
+</div></div>
+<div class="lab-row">
+<div class="lab-group">
+<label for="openFx">Open</label><select id="openFx" aria-label="Opening animation"><option>Light Trail</option><option>Spring Flip</option></select>
+<button id="replay" data-icon="replay" title="Replay opening · R"></button>
+</div>
+<div class="lab-actions">
+<button id="switcher" title="Light / Dark · T">Theme</button>
+<button id="surfaceSwitch" title="Flat / Glass · G">Surface</button>
+<button id="organic" class="active" aria-pressed="true" title="Vary the wave, timing and light on every switch">Organic</button>
+<button id="slow" aria-pressed="false">Slow ×¼</button>
+</div></div>
+</div>
+<div hidden class="glass" id="status" role="status"></div><footer><span>© 2026 Kannagi · MIT License</span><span>Vitra · Motion study</span></footer>
+<script src="./Vitra-locales.js"></script>
+<script>
+const {localize,label:translateLabel}=vitraLocale
+const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],body=document.body
+const colors=['#42cbb6','#55a6fa','#9882ff','#eb78b3','#ffa763']
+$('.mark').innerHTML=colors.map((c,i)=>'<i style="background:'+c+';height:'+[12,19,24,19,12][i]+'px"></i>').join('')
+const paths={lens:'M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M8 12q0-4 4-4M2 12h3m14 0h3',moon:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z',sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',layers:'M2 8l10-5 10 5-10 5ZM2 12l10 5 10-5M2 16l10 5 10-5',star:'M10 4Q10 13 2 13Q10 13 10 22Q10 13 18 13Q10 13 10 4ZM19 2v6m-3-3h6',minus:'M5 12h14',square:'M5 5h14v14H5Z',close:'M6 6l12 12M6 18 18 6',replay:'M4 10a8 8 0 1 1 1 7M4 4v6h6',buttons:'M10 13 7 6l14 6-6 2-2 6ZM4 3l1 1M2 9h2M11 2v2',selection:'M8 6h8a6 6 0 1 1 0 12H8A6 6 0 1 1 8 6M16 9a3 3 0 1 1 0 6 3 3 0 1 1 0-6',fields:'M3 5h18v14H3ZM8 8v8m-2-8h4m-4 8h4m3-4h5',windows:'M3 4h14v12H3ZM3 8h14M7 20h14V9'}
+const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[k]+'"/></svg>'
+all('[data-icon]').forEach(b=>b.innerHTML=icon(b.dataset.icon))
+$('#theme').innerHTML=icon('moon')
+$('#art').innerHTML=colors.map((c,i)=>{
+const x=40+i*148,h=[350,530,705,530,350][i],y=(740-h)/2
+return '<defs><linearGradient id="c'+i+'" x2="1" y2=".25"><stop stop-color="white" stop-opacity=".8"/><stop offset=".025" stop-color="'+c+'" stop-opacity=".9"/><stop offset=".19" stop-color="'+c+'" stop-opacity=".35"/><stop offset=".54" stop-color="'+c+'" stop-opacity=".07"/><stop offset=".9" stop-color="'+c+'" stop-opacity=".52"/><stop offset="1" stop-color="white" stop-opacity=".65"/></linearGradient></defs><g style="--i:'+i+'"><rect x="'+x+'" y="'+y+'" width="124" height="'+h+'" rx="62" fill="'+c+'" opacity=".34" style="filter:blur(38px)"/><rect x="'+x+'" y="'+y+'" width="124" height="'+h+'" rx="62" fill="url(#c'+i+')" stroke="#ffffff55"/><path d="M'+(x+5)+' '+(y+100)+'v-34q0-56 56-60" stroke="white" stroke-width="3" opacity=".65"/></g>'
+}).join('')
+</script>
+<script>
+const apps=['Buttons','Selection','Fields','Materials','Windows','Lens','About'],keys=['buttons','selection','fields','layers','windows','lens']
+const row=(label,html)=>'<div class="row"><span>'+label+'</span>'+html+'</div>'
+const toggle='<button class="toggle" aria-label="Toggle" aria-pressed="true"></button>'
+const views=[
+row('Appearance','<button class="primary">Primary</button><button>Secondary</button>')+row('Selection',toggle+'<label><input type="checkbox" checked> Enabled</label>')+row('Intensity','<input type="range" value="64"><output>64%</output>')+row('Actions','<button>Cancel</button><button class="primary">Apply</button>'),
+row('Aura Light',toggle)+row('Notifications','<label><input type="checkbox" checked> Enabled</label>')+row('Size','<select><option>Medium</option><option>Small</option><option>Large</option></select>'),
+row('Name','<input type="text" value="Vitra">')+row('Opacity','<input type="range" value="72"><output>72%</output>')+row('Progress','<progress max="100" value="72"></progress>'),
+['Frost','Crystal','Dusk'].map((n,i)=>row(n,'<button data-material="'+i+'" style="width:60%;background:linear-gradient(125deg,'+colors[i]+'66,'+colors[i+2]+'33)">Preview</button>')).join(''),
+row('Window','<button data-act="max">Maximize</button><button data-act="min">Minimize</button>')+row('Surface','<button data-act="glass">Glass / Flat</button>')+row('Animation','<button data-act="replay">Replay</button>')]
+views.push('<canvas id="lens" width="960" height="480" tabindex="0" aria-label="Move the lens by dragging or using arrow keys"></canvas><div class="lens-controls"></div><button id="resetLens">Reset lens</button>')
+const aboutIndex=apps.indexOf('About')
+const logo=$('.brand .mark').outerHTML
+const appIcon=i=>i===aboutIndex?logo:icon(keys[i])
+const appColor=i=>i===aboutIndex?'#142136':colors[(i+1)%5]
+const repo='https://github.com/kannagi0303/gpui-vitra'
+views[aboutIndex]=`<div class="about">
+ <h2>${logo}Vitra</h2>
+ <small>${$('.brand small').textContent} · Motion study</small>
+ <p>Glass, light and motion for GPUI.</p>
+ <p>This interactive prototype uses HTML, CSS, SVG and Canvas.<br>It explores the design of Vitra components for GPUI.</p>
+ <a href="${repo}" target="_blank" rel="noopener">View on GitHub</a>
+ <a href="${repo}/blob/main/LICENSE-MIT" target="_blank" rel="noopener">MIT License</a>
+ <p>© 2026 Kannagi</p>
+</div>`
+$('.brand').onclick=()=>launch(aboutIndex)
+$('#welcome h1').insertAdjacentHTML('afterbegin',logo)
+function dismissWelcome(){
+ const welcome=$('#welcome')
+ if(!welcome||welcome.classList.contains('dismissed'))return
+ welcome.classList.add('dismissed')
+ setTimeout(()=>welcome.remove(),400)
+}
+const hints=$('#hints'),hint=$('#hint')
+let hintTimer
+try{hints.checked=localStorage.getItem('vitra.motion.hints')!=='off'}catch{}
+function showHint(message){
+ clearTimeout(hintTimer)
+ hint.classList.remove('visible')
+ if(!hints.checked){hint.textContent='';return}
+ hint.textContent=message
+ localize(hint)
+ hint.classList.add('visible')
+ hintTimer=setTimeout(()=>hint.classList.remove('visible'),4200)
+}
+hints.onchange=()=>{
+ try{localStorage.setItem('vitra.motion.hints',hints.checked?'on':'off')}catch{}
+ showHint('Desktop hints are on.')
+}
+const appTips={
+ Buttons:'Try a button, then switch between Glass and Flat.',
+ Selection:'Toggle Aura Light to see the desktop glow change.',
+ Fields:'Drag the slider to update the progress bar.',
+ Materials:'Choose a material to change all open windows.',
+ Windows:'Open another app and drag the title bars to overlap the windows.',
+ Lens:'Drag the lens across the chart or use the arrow keys.',
+ About:'Open the project on GitHub or read the MIT License.'
+}
+const lensParams=[
+ ['bend','Refraction',0,100,72,'%'],['zoom','Zoom',100,180,118,'×'],
+ ['bezel','Edge width',4,110,48,'px'],['thickness','Thickness',0,60,18,'px'],
+ ['radius','Corner radius',0,135,65,'px'],['border','Rim stroke',0,12,4,'px'],
+ ['shine','Highlight',0,160,100,'%'],['angle','Light angle',0,360,225,'°'],
+ ['blur','Frost',0,16,0,'px'],['tint','Accent tint',0,80,0,'%'],
+ ['width','Width',150,740,394,'px'],['height','Height',96,444,270,'px']
+]
+const lensState=Object.fromEntries(lensParams.map(([k,,, ,v])=>[k,v]))
+function slider([k,name,min,max,,unit],value){
+ const label=unit==='×'?(value/100).toFixed(2):value
+ return '<label>'+name+' <output>'+label+unit+'</output><input type="range" aria-label="'+name+'" data-key="'+k+'" min="'+min+'" max="'+max+'" value="'+value+'"></label>'
+}
+let repaintLens
+// Sample a fixed optical chart through a rounded rectangular lens.
+// The signed distance gradient gives the direction of the beveled rim.
+function mountLens(){
+ const canvas=$('#lens'),ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height
+ const controls=$('.lens-controls'),params=lensState
+ function renderControls(){
+  controls.innerHTML=lensParams.map(spec=>slider(spec,params[spec[0]])).join('')
+  localize(controls)
+ }
+ renderControls()
+ const bg=canvas.cloneNode(false),pen=bg.getContext('2d')
+ function drawChart(){
+ const sky=pen.createLinearGradient(0,0,W,H)
+ sky.addColorStop(0,'#112441');sky.addColorStop(.56,'#244067');sky.addColorStop(1,'#441b57')
+ pen.fillStyle=sky;pen.fillRect(0,0,W,H)
+ colors.forEach((c,i)=>{
+   pen.beginPath();pen.moveTo(0,390+i*24)
+   pen.bezierCurveTo(300,390+i*12,640,5+i*29,W,36+i*36)
+   pen.lineWidth=19;pen.strokeStyle=c;pen.stroke()
+ })
+ pen.strokeStyle='#d3faff65';pen.lineWidth=1.5;pen.beginPath()
+ for(let i=0;i<=W;i+=40){pen.moveTo(i,0);pen.lineTo(i,H)}
+ for(let i=0;i<=H;i+=40){pen.moveTo(0,i);pen.lineTo(W,i)}
+ pen.stroke()
+ pen.fillStyle='#fff';pen.font='bold 116px Segoe UI, sans-serif';pen.fillText('Vitra',84,228)
+ pen.font='600 22px Segoe UI, sans-serif';pen.fillText(translateLabel('OPTICAL STUDY')+'     /     01',55,60)
+ pen.fillText(translateLabel('GLASS      +      LIGHT'),660,432)
+ return pen.getImageData(0,0,W,H).data
+ }
+ let sharp=drawChart()
+ const frosted=bg.cloneNode(false),filter=frosted.getContext('2d')
+ let pixels=sharp,lastBlur=0,frame,hw,hh
+ function resizeLens(){
+   hw=Math.round(params.width/2);hh=Math.round(params.height/2)
+   if(frame?.width!==hw*2||frame?.height!==hh*2)frame=ctx.createImageData(hw*2,hh*2)
+ }
+ resizeLens()
+ let x=458,y=235,request=0
+ function paint(){
+   request=0
+   const power=params.bend/100,z=params.zoom/100,r=Math.min(params.radius,hw,hh)
+   const theta=params.angle*Math.PI/180,lx=Math.cos(theta),ly=Math.sin(theta)
+   const tint=params.tint/100,accentRGB=getComputedStyle(body).getPropertyValue('--a').trim().slice(1).match(/../g).map(n=>parseInt(n,16))
+   if(lastBlur!==params.blur){
+     lastBlur=params.blur
+     filter.clearRect(0,0,W,H);filter.filter='blur('+lastBlur+'px)';filter.drawImage(bg,0,0)
+     pixels=lastBlur?filter.getImageData(0,0,W,H).data:sharp
+   }
+   ctx.drawImage(bg,0,0)
+   const left=x-hw,top=y-hh
+   for(let v=-hh;v<hh;v++)for(let u=-hw;u<hw;u++){
+     const qx=Math.abs(u)-hw+r,qy=Math.abs(v)-hh+r
+     const ax=Math.max(qx,0),ay=Math.max(qy,0),len=Math.sqrt(ax*ax+ay*ay)
+     const depth=r-len-Math.min(Math.max(qx,qy),0)
+     const rim=Math.max(0,1-depth/Math.min(params.bezel,hw,hh))
+     const offset=depth>0?power*params.thickness*rim*rim:0
+     const nx=len?ax/len*Math.sign(u):qx>qy?Math.sign(u):0
+     const ny=len?ay/len*Math.sign(v):qx>qy?0:Math.sign(v)
+     const sx=depth>0?x+u/z-offset*nx:x+u,sy=depth>0?y+v/z-offset*ny:y+v
+     const ix=Math.floor(sx),iy=Math.floor(sy),fx=sx-ix,fy=sy-iy
+     const src=4*(iy*W+ix),dst=4*((v+hh)*frame.width+(u+hw))
+     if(depth<=0){
+       frame.data[dst]=sharp[src];frame.data[dst+1]=sharp[src+1];frame.data[dst+2]=sharp[src+2];frame.data[dst+3]=255
+       continue
+     }
+     const shine=params.shine/100*rim*rim*(26+26*(nx*lx+ny*ly))
+     for(let c=0;c<3;c++){
+       const a=src+c,b=a+4*W
+       const sample=(1-fy)*(pixels[a]*(1-fx)+pixels[a+4]*fx)+fy*(pixels[b]*(1-fx)+pixels[b+4]*fx)
+       frame.data[dst+c]=shine+sample*(1-tint)+accentRGB[c]*tint
+     }
+     frame.data[dst+3]=255
+   }
+   ctx.putImageData(frame,left,top)
+   if(!params.border)return
+   const light=ctx.createLinearGradient(x+lx*hw,y+ly*hh,x-lx*hw,y-ly*hh)
+   light.addColorStop(0,'white');light.addColorStop(.42,'#ffffff48');light.addColorStop(1,'#bffaffed')
+   ctx.beginPath();ctx.roundRect(left,top,hw*2,hh*2,r)
+   ctx.lineWidth=params.border;ctx.strokeStyle=light;ctx.shadowColor='#90ecff';ctx.shadowBlur=14;ctx.stroke();ctx.shadowBlur=0
+ }
+ function move(a,b){
+   x=clamp(Math.round(a),hw+4,W-hw-4);y=clamp(Math.round(b),hh+4,H-hh-4)
+   if(!request)request=requestAnimationFrame(paint)
+ }
+ function point(e){const rect=canvas.getBoundingClientRect();move((e.clientX-rect.left)*W/rect.width,(e.clientY-rect.top)*H/rect.height)}
+ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);point(e)}
+ canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))point(e)}
+ canvas.onkeydown=e=>{
+   const delta={ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowUp:[0,-12],ArrowDown:[0,12]}[e.key]
+   if(delta){e.preventDefault();move(x+delta[0],y+delta[1])}
+ }
+ repaintLens=(redraw=false)=>{
+  if(redraw){sharp=drawChart();lastBlur=-1}
+  resizeLens();move(x,y)
+ }
+ controls.oninput=e=>{
+   e.stopPropagation()
+   const input=e.target,key=input.dataset.key,value=+input.value
+   params[key]=value
+   const unit=lensParams.find(spec=>spec[0]===key)[5]
+   input.previousElementSibling.value=(unit==='×'?(value/100).toFixed(2):value)+unit
+   repaintLens()
+ }
+ $('#resetLens').onclick=e=>{
+   e.stopPropagation()
+   for(const [key,,,,value] of lensParams)params[key]=value
+   renderControls();resizeLens();move(458,235)
+ }
+ paint()
+}
+const clock=()=> $('time').textContent=new Date().toTimeString().slice(0,5)
+clock();setInterval(clock,10000)
+let slow=false
+const windows=new Map(),stack=[]
+const frontWindow=()=>stack.at(-1)
+function orderWindows(){
+ stack.forEach((app,i)=>{
+   app.el.style.zIndex=String(2+i)
+   app.el.classList.toggle('active-window',app===frontWindow())
+ })
+ all('body nav button').forEach((b,i)=>{
+   b.classList.toggle('on',windows.has(i))
+   b.classList.toggle('foreground',frontWindow()?.id===i)
+ })
+ requestLight()
+}
+function detachWindow(app){
+ const i=stack.indexOf(app)
+ if(i>=0)stack.splice(i,1)
+}
+function foreground(app){
+ if(frontWindow()===app)return
+ detachWindow(app);stack.push(app);orderWindows()
+}
+function launch(i){
+ clearOverlay();closePickers();dismissWelcome()
+ showHint(apps[i]+' · '+appTips[apps[i]])
+ let app=windows.get(i)
+ if(!app){app=createWindow(i);windows.set(i,app)}
+ foreground(app)
+ app.show()
+ syncAura()
+}
+const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+const speed=()=>reduce.matches?0.01:slow?4:1
+const clamp=(x,min,max)=>Math.max(min,Math.min(max,x))
+function bounds(){
+const l=10,t=65,b=$('.lab').getBoundingClientRect().top-12
+return {l,t,b,width:innerWidth-l-10,height:Math.max(90,b-t)}
+}
+function createWindow(current){
+  const w=$('#windowTemplate').content.firstElementChild.cloneNode(true)
+  const local=selector=>w.querySelector(selector)
+  const main=local('main'),bar=local('.bar')
+  const command=name=>local('[data-command="'+name+'"]')
+  const rim=$('#windowRim').cloneNode(true)
+  rim.id='windowRim-'+current
+  $('#lensDefs defs').append(rim)
+  w.style.setProperty('--refraction','url(#'+rim.id+')')
+  w.setAttribute('aria-label',apps[current])
+  body.insertBefore(w,$('.lab'))
+  for(const b of w.querySelectorAll('[data-icon]'))b.innerHTML=icon(b.dataset.icon)
+  local('.bar strong').textContent=apps[current]
+  local('.appicon').innerHTML=appIcon(current)
+  local('.appicon').style.setProperty('--c',appColor(current))
+  main.innerHTML=current===aboutIndex?views[current]:'<h2>'+apps[current]+'</h2><div class="sub">Vitra &nbsp; / &nbsp; Interactive preview</div>'+views[current]
+  if(current===5){local('.sub').textContent='Drag the glass frame or use the arrow keys.';mountLens()}
+  let big=false,motion,particles=[],drag,restore,closing=false,initialized=false
+  localize(w)
+  function place(x,y){
+  // Only keep a drag handle reachable. Launch and maximize use the workspace.
+  const bar=w.querySelector('.bar')
+  const grip=Math.min(68,w.offsetWidth/3)
+  const actions=bar.offsetWidth-bar.querySelector('strong').offsetLeft-bar.querySelector('strong').offsetWidth
+  const floor=$('.lab').getBoundingClientRect().top
+  w.style.left=clamp(x,grip+actions-w.offsetWidth,innerWidth-grip)+'px'
+  w.style.top=clamp(y,$('header').offsetHeight-10,Math.max(0,floor-32))+'px'
+  }
+  // Reuse the thin-pane profile from Vitra glass_ring in logical pixels.
+  function rimBend(depth){
+   const height=t=>Math.sqrt(Math.sqrt(Math.max(0,1-(1-t)**4)))
+   const t=clamp(depth/5,0,1),h=height(t)
+   const slope=(height(Math.min(1,t+.001))-h)*920
+   const sin=slope/Math.hypot(1,slope)/1.5
+   return 4*Math.tanh(h*4.6*(slope-sin/Math.sqrt(1-sin*sin))/4)
+  }
+  let rimKey=''
+  function windowMap(){
+   const width=w.offsetWidth,height=w.offsetHeight,title=w.querySelector('.bar').offsetHeight+1
+   if(!width||!height)return
+   const key=[width,height,title].join(':')
+   if(key===rimKey)return
+   rimKey=key
+   const map=document.createElement('canvas')
+   map.width=width;map.height=height
+   const ctx=map.getContext('2d'),image=ctx.createImageData(width,height)
+   const corner=parseFloat(getComputedStyle(w).borderTopLeftRadius)
+   const radius=Math.min(corner,width/2,height/2)
+   const margin=Math.ceil(Math.max(5,radius))
+   const neutral=new Uint32Array(image.data.buffer)
+   neutral.fill(0xff008080)
+   for(let y=0;y<height;y++){
+     const v=y+.5-height/2
+     for(let x=0;x<width;x++){
+       if(x===margin&&width>2*margin&&y>=margin&&y<height-margin&&Math.abs(y-title)>6)x=width-margin
+       const u=x+.5-width/2
+       const a=Math.abs(u)-width/2+radius,b=Math.abs(v)-height/2+radius
+       const ax=Math.max(a,0),ay=Math.max(b,0),len=Math.hypot(ax,ay)
+       const depth=radius-len-Math.min(0,Math.max(a,b))
+       if(depth<0)continue
+       const lip=title-y-.5
+       const horizontal=lip>=0&&lip<5&&depth>5
+       if(!horizontal&&depth>=5)continue
+       const nx=horizontal?0:len?ax/len*Math.sign(u):a>b?Math.sign(u):0
+       const ny=horizontal?1:len?ay/len*Math.sign(v):a>b?0:Math.sign(v)
+       const shift=rimBend(horizontal?lip:depth)*255/8
+       const i=4*(y*width+x)
+       image.data[i]=127.5-nx*shift;image.data[i+1]=127.5-ny*shift
+     }
+   }
+   ctx.putImageData(image,0,0)
+   const filter=rim,source=filter.querySelector('feImage')
+   for(const el of [filter,source]){
+     el.setAttribute('width',width);el.setAttribute('height',height)
+   }
+   source.setAttribute('href',map.toDataURL())
+  }
+  const observer=new ResizeObserver(windowMap)
+  observer.observe(w)
+  function layout(){
+  const a=bounds()
+  w.style.maxHeight=a.height+'px'
+  w.style.width=big?a.width+'px':''
+  w.style.height=big?a.height+'px':''
+  const n=(stack.length-1)%6
+  const dx=[0,1,-1,.55,-.55,.16][n]*Math.min(145,innerWidth*.15)
+  const dy=[0,1,-1,-.6,.6,-1.35][n]*Math.min(90,a.height*.16)
+  const center=a.l+(a.width-w.offsetWidth)/2
+  // Keep the first column clickable on launch without constraining dragging or maximize.
+  const start=Math.min($('nav').offsetLeft+$('nav button').offsetWidth+4,innerWidth-w.offsetWidth-6)
+  const x=clamp(Math.max(start,center)+dx,6,innerWidth-w.offsetWidth-6)
+  place(big?center:x,a.t+(a.height-w.offsetHeight)/2+(big?0:dy))
+  }
+  function stop(){
+  if(motion){motion.onfinish=null;motion.cancel()}
+  closing=false
+  particles.forEach(el=>el.remove());particles=[]
+  }
+  function burst(src,dst,duration){
+  if(reduce.matches)return
+  colors.forEach((c,i)=>{
+  const el=document.createElement('i')
+  el.style.cssText='position:fixed;pointer-events:none;z-index:4;border-radius:50px;background:'+c+';box-shadow:0 0 19px '+c+';left:'+src.x+'px;top:'+src.y+'px;width:'+5+'px;height:'+6+'px'
+  body.append(el);particles.push(el)
+  const x=dst.x-src.x+(i-2)*dst.width*.17,y=dst.y-src.y
+  const anim=el.animate([{opacity:0,transform:'scale(.2)'},{offset:.36,opacity:.95,transform:'translate('+x*.53+'px,'+(y*.42+(i-2)*16)+'px) scale(1,'+1.6+')'},{opacity:0,transform:'translate('+x+'px,'+(y+(Math.sin(i*4)*90))+'px) scale('+'1'+')'}],{duration:duration*.83,delay:duration*.024*i,easing:'ease-out',fill:'both'})
+  anim.onfinish=()=>el.remove()
+  })
+  }
+  function animate(out=false,dispose=false){ clearOverlay()
+  stop()
+  windowMap()
+  const r=w.getBoundingClientRect(),a=all('nav b')[current].getBoundingClientRect()
+  const src={x:a.left+a.width/2,y:a.top+a.height/2},dst={x:r.left+r.width/2,y:r.top+r.height/2,width:r.width}
+  const dx=src.x-dst.x,dy=src.y-dst.y,k=$('#openFx').selectedIndex
+  const travel=(t,s)=>'translate('+dx*t+'px,'+dy*t+'px) '+s
+  const frames=[
+  [ {transform:travel(1,'scale(.09,.14)'),opacity:0,borderRadius:'90px'}, {offset:.51,transform:travel(.19,'scale(.74,.59)'),opacity:.94},{offset:.8,transform:'scale(1.018,1.012)'},{transform:'none',opacity:1}],
+  [ {transform:travel(1,'perspective(950px) rotateY(-65deg) rotateZ(-9deg) scale(.15)'),opacity:0},{offset:.63,transform:'perspective(950px) rotateY(9deg) rotateZ(1deg) scale(1.04)',opacity:1},{offset:.83,transform:'perspective(950px) rotateY(-3deg) scale(.992)'},{transform:'none',opacity:1}]
+  ][k]
+  const duration=(out?225:[365,390][k])*speed()
+  if(!out)burst(src,dst,duration)
+  motion=w.animate(frames,{duration,easing:out?'ease-in':'cubic-bezier(.18,.68,.31,1)',direction:out?'reverse':'normal'})
+  closing=out
+  if(out)motion.onfinish=()=>{
+   w.hidden=true;closing=false;detachWindow(app)
+   if(dispose){
+     observer.disconnect();rim.remove();w.remove();windows.delete(current)
+     if(current===5)repaintLens=null
+   }
+   orderWindows()
+  }
+  }
+  function resize(){
+   if(w.hidden)return
+   if(big)layout()
+   else{w.style.maxHeight=bounds().height+'px';place(w.offsetLeft,w.offsetTop)}
+  }
+  function show(){
+   if(!w.hidden&&!closing)return
+   stop();w.hidden=false
+   if(!initialized){layout();initialized=true}else resize()
+   animate()
+  }
+  const app={id:current,el:w,show,resize,animate,playing:()=>motion?.playState==='running'}
+  w.addEventListener('pointerdown',()=>{clearOverlay();foreground(app)},true)
+  w.addEventListener('focusin',()=>foreground(app))
+  command('min').onclick=()=>animate(true)
+  command('close').onclick=()=>animate(true,true)
+  command('max').onclick=()=>{
+   stop()
+   if(!big)restore=[w.offsetLeft,w.offsetTop]
+   big=!big;layout()
+   if(!big)place(...restore)
+  }
+  bar.ondblclick=e=>{if(!e.target.closest('button'))command('max').click()}
+  bar.onpointerdown=e=>{
+  if(big||e.target.closest('button'))return
+  stop();drag=[e.clientX-w.offsetLeft,e.clientY-w.offsetTop];e.currentTarget.setPointerCapture(e.pointerId)
+  }
+  bar.onpointermove=e=>{
+   if(!drag)return
+   if(!drag.moved){
+    drag.moved=true
+    showHint(body.classList.contains('flat')?'Switch to Glass to see through the window.':'Move the window over text or colored bars to see the edges bend the background.')
+   }
+   place(e.clientX-drag[0],e.clientY-drag[1])
+  }
+  bar.onlostpointercapture=()=>drag=null
+  main.onclick=e=>{
+  const b=e.target.closest('button');if(!b)return
+  if(b.dataset.act)return (command(b.dataset.act)||$('#'+b.dataset.act)).click()
+  if(b.dataset.material)return selectMaterial(['Frost','Crystal','Dusk'][+b.dataset.material])
+  if(current===1&&b.matches('.toggle'))return changeAura()
+  if(b.matches('.toggle'))b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')
+  else b.classList.toggle('primary')
+  }
+  main.oninput=e=>{if(e.target.type==='range'){e.target.nextElementSibling.value=e.target.value+'%';if(local('progress'))local('progress').value=e.target.value}}
+  return app
+}
+apps.forEach((name,i)=>{
+const b=document.createElement('button')
+b.title=name
+b.setAttribute('aria-label',name)
+b.innerHTML='<b style="--c:'+appColor(i)+'">'+appIcon(i)+'</b><span class="caption">'+name+'</span>'
+b.onclick=()=>i===5?openOptics():launch(i);$('nav').append(b)
+})
+let auraTimer
+function syncAura(){
+ const on=!body.classList.contains('still')
+ const label='Aura Light '+(on?'on':'off')
+ $('#aura').setAttribute('aria-pressed',on)
+ $('#aura').title=label
+ localize($('#aura'))
+ windows.get(1)?.el.querySelector('.toggle')?.setAttribute('aria-pressed',on)
+ return label
+}
+function changeAura(){ clearOverlay()
+ body.classList.toggle('still')
+ const status=$('#status')
+ status.textContent=syncAura()
+ localize(status)
+ status.hidden=false
+ clearTimeout(auraTimer)
+ auraTimer=setTimeout(()=>status.hidden=true,1150)
+}
+let overlay=null
+function clearOverlay(){
+ if(!overlay)return
+ cancelAnimationFrame(overlay.frame)
+ overlay.old.remove();overlay.edge.remove();overlay=null
+}
+// Keep a frozen copy of the old scene above the live, fully themed desktop.
+// All controls remain on the live layer. The moving mask can bisect a single glyph.
+// Sample once per transition, never once per frame. Replay stays smooth at quarter speed.
+let organic=true
+$('#organic').onclick=()=>{
+ organic=!organic
+ $('#organic').setAttribute('aria-pressed',organic)
+ $('#organic').classList.toggle('active',organic)
+ showHint(organic?'Organic · Each transition varies slightly.':'Organic off · Transitions follow a fixed pattern.')
+}
+function reveal(kind,s,target,playback){
+ const vary=organic?1:0
+ const seed=Math.random()*5000*vary
+ const drift=Math.sin(seed*2.31)
+ const pulse=1+.09*drift
+ const reverse=organic&&target==='theme'&&body.classList.contains('day')
+ const old=document.createElement('div')
+ for(const child of [...body.children]){
+   if(child.matches('script,#status,#hint,.picker,#lensDefs,#inspector,#lensDock,#rimLight,.optic'))continue
+   old.append(child.cloneNode(true))
+ }
+ old.id='previous'
+ old.inert=true
+ const lens=$('#lens')
+ if(lens)old.querySelector('#lens').getContext('2d').drawImage(lens,0,0)
+ const selections=all('select').filter(el=>!el.closest('.picker,#inspector'))
+ old.querySelectorAll('select').forEach((el,i)=>el.selectedIndex=selections[i].selectedIndex)
+ const liveMotion=all('#art g,#halo').map(el=>el.getAnimations().find(a=>a.animationName)?.currentTime)
+ const scroll=all('body main').map(el=>el.scrollTop)
+ // Scope the outgoing palette to a wrapper so light-to-dark and dark-to-light match.
+ old.className=body.className
+ old.dataset.materialName=body.dataset.materialName
+
+ const edge=document.createElementNS('http://www.w3.org/2000/svg','svg')
+ edge.id='front'
+ edge.innerHTML='<defs><mask id="outgoing" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%" style="mask-type:luminance"></mask></defs>'
+ const mask=edge.querySelector('mask')
+ old.style.mask='url(#outgoing)'
+ // Keep the outgoing surface outside body so the new flat style cannot leak into it.
+ const palette=getComputedStyle(body)
+ for(const key of ['ink','soft','panel','line','tile','edge','base','a','ms','pane','density','frost','sat'])
+   old.style.setProperty('--'+key,palette.getPropertyValue('--'+key))
+ old.style.font=palette.font || "14px Segoe UI, sans-serif"
+ old.style.colorScheme=palette.colorScheme
+ document.documentElement.append(old,edge)
+ old.querySelectorAll('#art g,#halo').forEach((el,i)=>{
+   const animation=el.getAnimations().find(a=>a.animationName)
+   if(animation&&liveMotion[i]!=null)animation.currentTime=liveMotion[i]
+ })
+ old.querySelectorAll('main').forEach((el,i)=>el.scrollTop=scroll[i])
+ const W=innerWidth,H=innerHeight,origin=$('#'+target).getBoundingClientRect()
+ const ox=origin.left+origin.width/2,oy=origin.top+origin.height/2
+ const full=playback==='Full Screen'
+ const regions=[{x:0,y:0,w:W,h:H,r:0}]
+ // Paint parent regions first. Each child overwrites its own area of the mask.
+ const cascade=playback==='Cascade'
+ if(cascade){
+   // One clock and one wave per desktop layer. The wallpaper includes the launcher.
+   for(const el of [...stack.map(app=>app.el),$('header'),$('.lab')]){
+     if(!el.getClientRects().length)continue
+     const {x,y,width:w,height:h}=el.getBoundingClientRect()
+     regions.push({x,y,w,h,r:parseFloat(getComputedStyle(el).borderTopLeftRadius)||0})
+   }
+ }else if(!full){
+   const controls='header,.brand,.tools button,#language,time,nav button,.app-window,.bar,.appicon,.bar strong,.bar button,h2,.sub,.row>*,#lens,.lens-controls label,.lab,.lab label,.lab select,.lab button,footer span'
+   for(const el of all(controls)){
+     if(old.contains(el)||!el.getClientRects().length)continue
+     const b=el.getBoundingClientRect(),clip=el.closest('main')?.getBoundingClientRect()??{top:0,bottom:H}
+     const y=Math.max(b.top,clip.top),h=Math.min(b.bottom,clip.bottom)-y
+     if(b.width<2||h<2||b.right<0||b.left>W)continue
+     regions.push({x:b.x,y,w:b.width,h,r:parseFloat(getComputedStyle(el).borderTopLeftRadius)||0})
+   }
+ }
+ const ns=edge.namespaceURI
+ const node=(parent,name,attrs)=>{
+   const el=document.createElementNS(ns,name)
+   for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v)
+   parent.append(el);return el
+ }
+ const defs=edge.querySelector('defs')
+ const gradient=node(defs,'linearGradient',{id:'spectrum',gradientUnits:'userSpaceOnUse',x1:0,x2:0,y1:0,y2:180,spreadMethod:'reflect'})
+ colors.forEach((c,i)=>node(gradient,'stop',{offset:i/4,'stop-color':c}))
+ const duration=[720,810,760,590,530,870,630,840,395][kind]*(full?1:.62)*s*pulse
+ const spread=(cascade?(regions.length-1)*145:playback==='Ripple'?600:0)*s
+ const tint=['#83eaff','#9aaaff','#e288fd','#abdeff','#ffdf98','#7456cc','#76e6ff','url(#spectrum)'][kind]
+ const radial=kind===3||kind===5
+ const noise=i=>{const n=Math.sin(i*73.135)*42581;return n-Math.floor(n)}
+ for(const [i,b] of regions.entries()){
+   const {x,y,w,h,r}=b
+   const distance=Math.hypot(x+w/2-ox,y+h/2-oy)/Math.hypot(W,H)
+   b.delay=spread*(playback==='Ripple'?(i?distance:0):i/Math.max(1,regions.length-1))
+   // Monotone timing keeps the Cascade reading order intact.
+   if(organic&&spread){
+     const f=b.delay/spread
+     b.delay=spread*(f+.065*drift*Math.sin(f*Math.PI*2))
+   }
+   b.phase=seed+vary*1.6*noise(seed+i*3)
+   b.duration=duration*(1+vary*.09*Math.cos(seed+i))
+   b.energy=vary*(.75+.5*noise(seed+i))
+   b.centerX=full?ox:w*(.5+.22*vary*Math.cos(b.phase))
+   b.centerY=full?oy:h*(.5+.22*vary*Math.sin(b.phase))
+   const clip=node(defs,'clipPath',{id:'region-'+i})
+   node(clip,'rect',{width:w,height:h,rx:r})
+   const attrs={transform:'translate('+x+' '+y+')','clip-path':'url(#region-'+i+')'}
+   if(reverse&&!radial)attrs.transform='translate('+(x+w)+' '+y+') scale(-1 1)'
+   const group=node(mask,'g',attrs)
+   b.base=node(group,'rect',{width:w,height:h,fill:'white'})
+   b.cut=node(group,'path',{fill:'black'})
+   if(kind===8)continue
+   // Exclude foreground panels from the background's bright moving edge too.
+   let host=edge
+   if(cascade && i<regions.length-1){
+     const holes=node(defs,'mask',{id:'desktop-edge-'+i,maskUnits:'userSpaceOnUse',x:0,y:0,width:W,height:H})
+     node(holes,'rect',{width:W,height:H,fill:'white'})
+     for(const panel of regions.slice(i+1)){
+       node(holes,'rect',{x:panel.x,y:panel.y,width:panel.w,height:panel.h,rx:panel.r,fill:'black'})
+     }
+     host=node(edge,'g',{mask:'url(#desktop-edge-'+i+')'})
+   }
+   const front=node(host,'g',attrs)
+   const size=Math.min(1,h/150,w/200)
+   b.glow=node(front,'path',{fill:'none',stroke:tint,'stroke-width':Math.max(3,[19,12,6,9,34,14,2,48][kind]*size),opacity:.32})
+   b.line=node(front,'path',{fill:'none',stroke:kind===7?tint:'#ffffffca','stroke-width':kind===7?3:1.2})
+   b.front=front
+ }
+ const endTime=Math.max(...regions.map(b=>b.delay+b.duration))
+ const state=overlay={old,edge}
+ body.classList.add('snap')
+ applyChange(target)
+ void body.offsetWidth
+ body.classList.remove('snap')
+ const start=performance.now()
+ function draw(now){
+   if(state!==overlay)return
+   const elapsed=now-start
+   if(elapsed>=endTime){clearOverlay();return}
+   for(const b of regions){
+     if(b.done||elapsed<b.delay)continue
+     const {w,h}=b,t=Math.min(1,(elapsed-b.delay)/b.duration)
+     const eased=t+.055*b.energy*Math.sin(b.phase)*Math.sin(2*Math.PI*t)
+     const p=eased*eased*(3-2*eased),phase=b.phase+t*(5+1.3*b.energy*Math.cos(b.phase))
+     if(t===1||kind===8){
+       const v=Math.round(255*(1-p))
+       b.base.setAttribute('fill','rgb('+v+','+v+','+v+')')
+       if(t===1){b.done=true;b.cut.remove();b.front?.remove()}
+       continue
+     }
+     let path=''
+     if(radial){
+       const cx=b.centerX,cy=b.centerY
+       const radius=Math.hypot(Math.max(cx,w-cx),Math.max(cy,h-cy))*p*(kind===5?1.23:1.01)
+       const count=kind===5?128:64
+       for(let i=0;i<=count;i++){
+         const a=i*2*Math.PI/count
+         const d=kind===3?radius:radius*(1+.08*Math.sin(a*7+phase)+.044*Math.sin(a*17-phase)+.03*Math.cos(a*29))
+         path+=(i?'L':'M')+(cx+Math.cos(a)*d).toFixed(2)+' '+(cy+Math.sin(a)*d).toFixed(2)
+       }
+       path+='Z'
+       b.cut.setAttribute('d',path)
+     }else{
+       const cell=Math.max(3,Math.min(14,h/10,w/10))
+       const n=kind===6?Math.ceil(h/cell):Math.min(kind===2?210:96,Math.max(16,Math.ceil(h/2)))
+       const x=w*(1-p),amp=Math.min(w*.21,170)*Math.sin(Math.PI*p)
+       for(let i=0;i<=n;i++){
+         const u=i/n,y=(u*h).toFixed(2)
+         let d
+         switch(kind){
+           case 0:d=.52*Math.sin(u*6+phase)+.14*Math.cos(u*13-phase);break
+           case 1:d=.37*Math.sin(u*9+phase)+.45*Math.pow(Math.cos(u*12-phase*.65),6);break
+           case 2:d=.33*Math.sin(u*19+phase)+.22*Math.cos(u*41-phase)+.48*(noise(i+seed)-.5);break
+           case 4:d=u-.5;break
+           case 6:d=noise(i+seed)*1.6-.8;break
+           case 7:d=.56*Math.sin(u*5-phase)+.29*Math.cos(u*11+phase);break
+         }
+         if(kind!==6&&kind!==4)d+=b.energy*(.14*Math.sin(phase*1.7-u*8)+.06*Math.sin(phase*2.5+u*16))
+         if(kind===4)d*=1+.55*drift
+         const v=kind===6?Math.round((x+d*amp)/cell)*cell:x+d*amp
+         if(kind===6&&i)path+='V'+y
+         path+=(i?'L':'M')+v.toFixed(2)+' '+y
+       }
+       b.cut.setAttribute('d',path+'H'+w+'V0Z')
+     }
+     if(organic){
+       b.glow.setAttribute('opacity',.34+.16*Math.sin(phase*1.7))
+       b.line.setAttribute('opacity',.84+.16*Math.cos(phase*1.4))
+       if(kind===7)gradient.setAttribute('gradientTransform','translate(0 '+elapsed/s*.19+')')
+     }
+     b.glow.setAttribute('d',path);b.line.setAttribute('d',path)
+     b.front.setAttribute('opacity',Math.min(1,t*12,(1-t)*12))
+   }
+   state.frame=requestAnimationFrame(draw)
+ }
+ draw(start)
+}
+function syncSurface(){
+ const glass=!body.classList.contains('flat')
+ $('#glass').setAttribute('aria-pressed',glass)
+ $('#glass').title=glass?'Glass · Switch to Flat':'Flat · Switch to Glass'
+ $('#glass').innerHTML=icon(glass?'layers':'square')
+ localize($('#glass'))
+}
+function applyChange(target){
+ if(target==='theme'){
+   body.classList.toggle('day')
+   $('#theme').innerHTML=icon(body.classList.contains('day')?'sun':'moon')
+ }else if(target==='glass'){
+   body.classList.toggle('flat')
+   syncSurface()
+ }else{
+   body.style.setProperty('--a',selectedAccent)
+   repaintLens?.()
+ }
+}
+let lastTarget='theme'
+function change(target='theme'){
+ closePickers()
+ clearOverlay()
+ if(target!=='color')lastTarget=target
+ const mode=target==='theme'?(body.classList.contains('day')?'Dark':'Light'):target==='glass'?(body.classList.contains('flat')?'Glass':'Flat'):'Accent'
+ const playback=$('#playback').value
+ const effect=reduce.matches?'Reduced motion':$('#modeFx').value+' · '+playback
+ showHint(mode+' · '+effect+(playback==='Cascade'&&!reduce.matches?' — Background, windows and toolbars change in sequence.':''))
+ if(reduce.matches){
+   body.classList.add('snap');applyChange(target);void body.offsetWidth;body.classList.remove('snap')
+   return
+ }
+ reveal($('#modeFx').selectedIndex,speed(),target,$('#playback').value)
+}
+syncSurface()
+$('#theme').onclick=$('#switcher').onclick=()=>change()
+$('#glass').onclick=()=>change('glass')
+$('#surfaceSwitch').onclick=()=>change('glass')
+$('#aura').onclick=changeAura
+const pickers=[['#color','#palettePanel'],['#finish','#materialsPanel']]
+function closePickers(){
+ for(const [trigger,panel] of pickers){
+   $(trigger).setAttribute('aria-expanded','false')
+   $(panel).hidden=true
+ }
+}
+for(const [trigger,panel] of pickers){
+ $(trigger).onclick=()=>{
+   const open=$(panel).hidden
+   clearOverlay();closePickers()
+   if(open){$(panel).hidden=false;$(trigger).setAttribute('aria-expanded','true')}
+ }
+}
+document.addEventListener('pointerdown',e=>{
+ if(!e.target.closest('.picker,#color,#finish'))closePickers()
+})
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape' && $('.picker:not([hidden])')){
+   const trigger=$('.tools [aria-expanded=true]')
+   closePickers();trigger?.focus();e.stopImmediatePropagation()
+ }
+},true)
+const accents={Blue:'#3477eb',Violet:'#804edc',Rose:'#b83979',Orange:'#b04d1b',Teal:'#08786d',Sky:'#0085b5',Indigo:'#5154c4',Red:'#c03140',Green:'#32814b',Slate:'#596b84'}
+let selectedAccent=accents.Blue
+function chooseColor(value){
+ closePickers()
+ selectedAccent=value
+ $('#customColor').value=value
+ for(const b of all('.swatches button')){
+   const active=b.dataset.hex===value
+   b.setAttribute('aria-pressed',active);b.textContent=active?'✓':''
+ }
+ change('color')
+}
+for(const [name,hex] of Object.entries(accents)){
+ const b=document.createElement('button')
+ b.title=name;b.setAttribute('aria-label',name);b.dataset.hex=hex
+ b.style.setProperty('--swatch',hex)
+ b.setAttribute('aria-pressed',hex===selectedAccent)
+ b.textContent=hex===selectedAccent?'✓':''
+ b.onclick=()=>chooseColor(hex)
+ $('.swatches').append(b)
+}
+$('#applyColor').onclick=()=>chooseColor($('#customColor').value)
+// Preview recipes: backdrop blur, fill opacity, saturation and tint color.
+const recipes={
+ Panel:[3,65,125,'#739ad0'],Crystal:[0,47,115,'#78dfef'],
+ Frost:[10,69,98,'#bfdbff'],Dusk:[6,71,110,'#79499f']
+}
+const list=$('#materialList'),adjustments=$('#adjustments')
+const paneSliders=[['frost','Backdrop blur',0,60,0,'px'],['density','Fill opacity',0,100,0,'%'],['sat','Saturation',0,240,0,'%'],['mix','Tint strength',0,80,0,'%']]
+for(const name of Object.keys(recipes))list.add(new Option(name,name))
+function updatePane(){
+ const [,,,hue]=recipes[list.value]
+ body.dataset.materialName=list.value
+ for(const input of adjustments.querySelectorAll('input')){
+   const key=input.dataset.key,value=input.value+(key==='frost'?'px':'%')
+   input.previousElementSibling.value=value
+   if(key==='mix')body.style.setProperty('--pane','color-mix(in srgb,'+hue+' '+value+',var(--base))')
+   else body.style.setProperty('--'+key,value)
+ }
+}
+function enableGlass(){
+ clearOverlay()
+ body.classList.remove('flat');syncSurface()
+}
+function selectMaterial(name,announce=true){
+ if(announce)showHint(name+' · Applied to all windows. Drag one over the colored bars.')
+ enableGlass();list.value=name
+ const values=[...recipes[name].slice(0,3),{Panel:0,Crystal:8,Frost:12,Dusk:30}[name]]
+ adjustments.innerHTML=paneSliders.map((spec,i)=>slider(spec,values[i])).join('')
+ localize(adjustments)
+ updatePane()
+}
+list.onchange=()=>selectMaterial(list.value)
+adjustments.oninput=()=>{enableGlass();updatePane()}
+$('#resetMaterial').onclick=()=>selectMaterial('Panel')
+selectMaterial('Panel',false)
+$('#replay').onclick=$('#openFx').onchange=()=>{
+ if(frontWindow())frontWindow().animate()
+ else launch(0)
+ showHint('Opening · '+$('#openFx').value)
+}
+$('#modeFx').onchange=()=>change(lastTarget)
+$("#playback").onchange=()=>change(lastTarget)
+$('#slow').onclick=e=>{slow=!slow;e.currentTarget.classList.toggle('active',slow);e.currentTarget.setAttribute('aria-pressed',slow);showHint(slow?'Slow motion · Animations play at quarter speed.':'Normal speed restored.')}
+function arrangeApps(){
+ const nav=$('body > nav'),buttons=nav.children
+ const height=nav.clientHeight,count=buttons.length
+ // A cell includes the icon, 6px gap, 15px caption, borders and 12–18px padding.
+ const minPitch=42+6+15+2+12
+ const column=innerWidth<=650?72:86
+ let rows=clamp(Math.floor(height/minPitch),1,count)
+ const compact=height<minPitch||Math.ceil(count/rows)*column>nav.clientWidth
+ if(compact)rows=Math.min(count,Math.max(rows,Math.ceil(count/Math.max(1,Math.floor(nav.clientWidth/60)))))
+ const width=Math.min(column,Math.floor(nav.clientWidth/Math.ceil(count/rows)))
+ const pitch=Math.min(90,Math.floor(height/rows))
+ const size=compact?Math.max(1,Math.min(42,pitch-6,width-12)):clamp(pitch-35,42,49)
+ nav.classList.toggle('compact',compact)
+ nav.style.setProperty('--column',width+'px')
+ nav.style.setProperty('--pitch',pitch+'px')
+ nav.style.setProperty('--icon',size+'px')
+ for(let i=0;i<count;i++){
+  buttons[i].style.left=Math.floor(i/rows)*width+'px'
+  buttons[i].style.top=(i%rows)*pitch+'px'
+ }
+ body.style.setProperty('--launcher-space',nav.offsetLeft+Math.ceil(count/rows)*width+'px')
+ nav.classList.add('arranged')
+ requestLight()
+}
+function reserveToolbarSpace(){
+ const bottom=innerHeight-$('.lab').getBoundingClientRect().top+10
+ body.style.setProperty('--lab-space',bottom+'px')
+ $('nav').style.bottom=bottom+'px'
+ arrangeApps()
+ $('#lensDock').style.bottom=bottom+'px'
+ for(const app of stack)app.resize()
+}
+new ResizeObserver(reserveToolbarSpace).observe($('.lab'))
+onresize=()=>{clearOverlay();reserveToolbarSpace()}
+onkeydown=e=>{
+if(e.key.toLowerCase()==='l'&&!e.target.matches('input,select')&&!e.ctrlKey&&!e.metaKey){inspector.hidden?openOptics():showInspector(false);return}
+if(e.key==='Escape'&&!inspector.hidden){showInspector(false);return}
+if(e.target.closest('.picker,#inspector')||e.target.matches('input,select')||e.ctrlKey||e.metaKey||e.altKey)return
+if(e.key==='Escape')frontWindow()?.animate(true)
+if(e.key==='r')$('#replay').click()
+if(e.key==='t')change()
+if(e.key==='g')change('glass')
+}
+// Desktop lenses use a local displacement map. Moving a lens only moves the
+// backdrop sampling rectangle. Rebuild the map only when its optics change.
+const inspector=$('#inspector'),opticList=$('#opticList'),optics=new Map()
+let chosen=null,serial=0
+const extraParams=[
+ ['alpha','Opacity',0,95,5,'%'],['sat','Saturation',0,250,120,'%'],
+ ['shadow','Edge shadow',0,50,13,'px'],['ambient','Light intensity',0,160,95,'%']
+]
+const opticParams=[...lensParams,...extraParams]
+const defaults=()=>({...Object.fromEntries(opticParams.map(([key,,, ,v])=>[key,v])),
+ width:284,height:178,radius:44,bezel:34,thickness:13,border:2,shape:'Rounded',magnifier:false})
+const sections=[
+ ['Optics','bend zoom bezel thickness'],
+ ['Geometry','width height radius border'],
+ ['Material','blur tint alpha sat'],
+ ['Lighting','shine angle shadow ambient']
+]
+function positionPane(el,x,y){
+ el.style.left=clamp(x,0,Math.max(0,innerWidth-el.offsetWidth))+'px'
+ el.style.top=clamp(y,0,Math.max(0,innerHeight-el.offsetHeight))+'px'
+ el.style.right='auto'
+}
+function dragHandle(handle,el,onStart){
+ let grab=null
+ handle.addEventListener('pointerdown',e=>{
+   if(e.button!==0||e.target.closest('button,input,select'))return
+   clearOverlay();onStart?.()
+   const box=el.getBoundingClientRect()
+   grab=[e.clientX-box.left,e.clientY-box.top]
+   handle.setPointerCapture(e.pointerId)
+ })
+ handle.addEventListener('pointermove',e=>{
+   if(grab&&handle.hasPointerCapture(e.pointerId))positionPane(el,e.clientX-grab[0],e.clientY-grab[1])
+ })
+ handle.addEventListener('lostpointercapture',()=>grab=null)
+}
+dragHandle($('#inspector .handle'),inspector)
+function renderOptic(item){
+ const {el,p,filter}=item
+ const size=Math.min(p.width,innerWidth,innerHeight)
+ const width=p.shape==='Circle'?size:Math.min(innerWidth,p.width)
+ const height=p.shape==='Circle'?size:Math.min(innerHeight,p.height)
+ const radius=Math.min(width/2,height/2,p.shape==='Rounded'?p.radius:Infinity)
+ const zoom=p.magnifier?Math.max(1.65,p.zoom/100):p.zoom/100
+ const bevel=Math.min(width/2,height/2,p.bezel)
+ const bend=p.thickness*p.bend/100
+ const key=[width,height,radius,zoom,bevel,bend].join(',')
+ if(key!==item.key){
+   item.key=key
+   const map=document.createElement('canvas')
+   map.width=width;map.height=height
+   const ctx=map.getContext('2d'),img=ctx.createImageData(width,height)
+   const scale=Math.max(1,Math.ceil(Math.max(width,height)*(1-1/zoom)+2*bend))
+   for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+     const u=x+.5-width/2,v=y+.5-height/2
+     const a=Math.abs(u)-width/2+radius,b=Math.abs(v)-height/2+radius
+     const ax=Math.max(a,0),ay=Math.max(b,0),len=Math.sqrt(ax*ax+ay*ay)
+     const depth=radius-len-Math.min(Math.max(a,b),0)
+     const nx=len?ax/len*Math.sign(u):a>b?Math.sign(u):0
+     const ny=len?ay/len*Math.sign(v):a>b?0:Math.sign(v)
+     const t=clamp(1-depth/bevel,0,1)
+     const edge=bend*t*t*(2-t)
+     const i=4*(y*width+x)
+     img.data[i]=255*(.5+(u*(1/zoom-1)-nx*edge)/scale)
+     img.data[i+1]=255*(.5+(v*(1/zoom-1)-ny*edge)/scale)
+     img.data[i+3]=255
+   }
+   ctx.putImageData(img,0,0)
+   filter.setAttribute('width',width);filter.setAttribute('height',height)
+   const image=filter.querySelector('feImage')
+   image.setAttribute('width',width);image.setAttribute('height',height)
+   image.setAttribute('href',map.toDataURL())
+   filter.querySelector('feDisplacementMap').setAttribute('scale',scale)
+ }
+ const fx='url(#'+filter.id+') blur('+p.blur+'px) saturate('+p.sat+'%)'
+ Object.assign(el.style,{width:width+'px',height:height+'px',borderRadius:radius+'px',
+  backdropFilter:fx,
+  background:'linear-gradient('+p.angle+'deg,rgba(255,255,255,'+p.ambient*.0015+'),transparent 38%,rgba(255,255,255,'+p.ambient*.0004+')),color-mix(in srgb,var(--a) '+p.tint+'%,rgba(238,249,255,'+p.alpha/100+'))',
+  boxShadow:'0 9px 25px #06132533,inset 0 0 0 '+p.border+'px #ffffff55'})
+ el.style.setProperty('--stroke',p.border+'px')
+ el.style.setProperty('--light',p.angle+'deg')
+ el.style.setProperty('--shine',Math.min(1,p.shine/130))
+ el.style.setProperty('--shade',p.shadow+'px')
+ positionPane(el,el.offsetLeft,el.offsetTop)
+}
+function refreshInspector(){
+ if(!chosen)return
+ const {p,locked,id}=chosen
+ opticList.value=id
+ $('#shape').value=p.shape
+ $('#pinOptic').textContent=locked?'Unfreeze':'Freeze'
+ $('#pinOptic').setAttribute('aria-pressed',locked)
+ $('#magnify').setAttribute('aria-pressed',p.magnifier)
+ $('#opticHint').textContent=locked?'Frozen · Click or drag through this lens.':'Drag on the desktop or use arrow keys.'
+ const root=$('#opticKnobs')
+ const open=[...root.children].map(d=>d.open)
+ root.innerHTML=sections.map(([title,keys],i)=>'<details '+((open[i]??(i===0))?'open':'')+'><summary>'+title+'</summary><div class="knobs">'+keys.split(' ').map(key=>slider(opticParams.find(spec=>spec[0]===key),p[key])).join('')+'</div></details>').join('')
+ localize(inspector)
+ root.querySelector('[data-key="height"]').disabled=p.shape==='Circle'
+ root.querySelector('[data-key="radius"]').disabled=p.shape!=='Rounded'
+}
+function showInspector(show){
+ inspector.hidden=!show
+ $('#lensDock').hidden=show||!chosen
+ if(show)positionPane(inspector,inspector.offsetLeft,inspector.offsetTop)
+ else if(chosen)$('#lensDock').style.bottom=(innerHeight-$('.lab').getBoundingClientRect().top+9)+'px'
+ requestLight()
+}
+function selectOptic(item){
+ chosen=item
+ if(!item.locked&&item.el.nextElementSibling!==$('#rimLight'))body.insertBefore(item.el,$('#rimLight'))
+ refreshInspector()
+}
+function addOptic(){
+ const id=String(++serial),el=document.createElement('div')
+ el.className='optic';el.tabIndex=0;el.setAttribute('role','group')
+ el.setAttribute('aria-label','Lens '+id)
+ const filter=document.createElementNS('http://www.w3.org/2000/svg','filter')
+ filter.id='optics-'+id
+ for(const [key,value] of Object.entries({x:0,y:0,filterUnits:'userSpaceOnUse',primitiveUnits:'userSpaceOnUse','color-interpolation-filters':'sRGB'}))filter.setAttribute(key,value)
+ filter.innerHTML='<feImage x="0" y="0" preserveAspectRatio="none" result="map"/><feDisplacementMap in="SourceGraphic" in2="map" xChannelSelector="R" yChannelSelector="G"/>'
+ $('#lensDefs defs').append(filter)
+ const item={id,el,filter,p:defaults(),locked:false}
+ optics.set(id,item);opticList.add(new Option('Lens '+id,id))
+ localize(el)
+ selectOptic(item);renderOptic(item)
+ const offset=((serial-1)%5)*30
+ positionPane(el,Math.max(10,Math.min(innerWidth*.36,innerWidth-660))+offset,innerHeight*.34+offset)
+ dragHandle(el,el,()=>{if(chosen!==item)selectOptic(item)})
+ el.ondblclick=()=>{selectOptic(item);showInspector(true)}
+ el.onkeydown=e=>{
+   const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key]
+   if(!d||item.locked)return
+   e.preventDefault();const step=e.shiftKey?20:4
+   positionPane(el,el.offsetLeft+d[0]*step,el.offsetTop+d[1]*step)
+ }
+ showInspector(true)
+}
+function openOptics(){
+ dismissWelcome()
+ showHint('Lens · Drag over icons or text. Double-click the lens to edit it.')
+ clearOverlay();closePickers()
+ if(!chosen)addOptic()
+ else showInspector(true)
+}
+$('#lensDock').onclick=openOptics
+$('#inspector').addEventListener('keydown',e=>{
+ if(e.key==='Escape'){e.stopPropagation();showInspector(false)}
+})
+$('#addOptic').onclick=addOptic
+$('#hideOptics').onclick=()=>showInspector(false)
+opticList.onchange=()=>selectOptic(optics.get(opticList.value))
+$('#removeOptic').onclick=()=>{
+ chosen.el.remove();chosen.filter.remove();optics.delete(chosen.id)
+ opticList.remove(opticList.selectedIndex)
+ chosen=null
+ if(optics.size)selectOptic([...optics.values()].at(-1))
+ else showInspector(false)
+}
+$('#pinOptic').onclick=()=>{
+ chosen.locked=!chosen.locked
+ showHint(chosen.locked?'Frozen · Click through the lens to use controls underneath.':'Lens unlocked · Drag to move it.')
+ chosen.el.classList.toggle('locked',chosen.locked);chosen.el.tabIndex=chosen.locked?-1:0
+ refreshInspector()
+}
+$('#chart').onclick=()=>{showInspector(false);launch(5)}
+$('#shape').onchange=e=>{chosen.p.shape=e.target.value;refreshInspector();renderOptic(chosen)}
+$('#magnify').onclick=()=>{chosen.p.magnifier=!chosen.p.magnifier;refreshInspector();renderOptic(chosen)}
+$('#restoreOptic').onclick=()=>{chosen.p=defaults();refreshInspector();renderOptic(chosen)}
+function updateKnob(input,values,specs){
+ const key=input.dataset.key,unit=specs.find(spec=>spec[0]===key)[5]
+ values[key]=+input.value
+ input.previousElementSibling.value=(unit==='×'?(values[key]/100).toFixed(2):values[key])+unit
+}
+$('#opticKnobs').oninput=e=>{
+ const item=chosen
+ updateKnob(e.target,item.p,opticParams)
+ if(!item.pending)item.pending=requestAnimationFrame(()=>{item.pending=0;if(item.el.isConnected)renderOptic(item)})
+}
+window.addEventListener('resize',()=>{
+ for(const item of optics.values())renderOptic(item)
+ if(!inspector.hidden)showInspector(true)
+})
+
+// A pointer-sized light pass follows the smoothed cursor, including over frozen lenses.
+const lightSpecs=[
+ ['reach','Radius',28,245,110,'px'],['power','Intensity',0,180,100,'%'],
+ ['falloff','Falloff',10,100,50,'%'],['smoothing','Smoothing',0,100,0,'%'],
+ ['response','Response',0,450,0,'ms']
+]
+const lamp={enabled:true,hue:'#ffffff'}
+const lightCanvas=$('#rimLight'),lightCtx=lightCanvas.getContext('2d')
+const pointer={x:0,y:0,tx:0,ty:0,inside:false,opacity:0,last:0,frame:0}
+function resetLight(){
+ for(const [key,,,,v] of lightSpecs)lamp[key]=v
+ lamp.enabled=true;lamp.hue='#ffffff'
+ $('#lightHue').value=lamp.hue
+ $('#lightKnobs').innerHTML=lightSpecs.map(spec=>slider(spec,lamp[spec[0]])).join('')
+ syncLight()
+}
+function syncLight(){
+ $('#lightPower').textContent=lamp.enabled?'Light on':'Light off'
+ $('#lightPower').setAttribute('aria-pressed',lamp.enabled)
+ localize($('#lightPower'))
+ localize($('#lightKnobs'))
+ requestLight()
+}
+$('#lightPower').onclick=()=>{lamp.enabled=!lamp.enabled;syncLight()}
+$('#lightHue').oninput=e=>{lamp.hue=e.target.value;requestLight()}
+$('#lightKnobs').oninput=e=>{updateKnob(e.target,lamp,lightSpecs);requestLight()}
+$('#lightReset').onclick=resetLight
+function requestLight(){
+ if(!pointer.frame)pointer.frame=requestAnimationFrame(paintLight)
+}
+function paintLight(now){
+ const p=pointer,c=lightCtx,r=lamp.reach,dpr=Math.min(2,devicePixelRatio)
+ p.frame=0
+ const dt=Math.min(48,now-p.last||16);p.last=now
+ const target=lamp.enabled&&p.inside?1:0
+ const mix=reduce.matches||!lamp.smoothing?1:1-Math.exp(-dt/lamp.smoothing)
+ p.x+=(p.tx-p.x)*mix;p.y+=(p.ty-p.y)*mix
+ p.opacity+=(target-p.opacity)*(reduce.matches||!lamp.response?1:1-Math.exp(-dt/lamp.response*3))
+ const side=2*r+6
+ if(lightCanvas.width!==Math.ceil(side*dpr)){
+   lightCanvas.width=lightCanvas.height=Math.ceil(side*dpr)
+   lightCanvas.style.width=lightCanvas.style.height=side+'px'
+ }
+ c.resetTransform();c.clearRect(0,0,lightCanvas.width,lightCanvas.height)
+ if(!target&&p.opacity<.004){p.opacity=0;return}
+ const x=Math.round(p.x-side/2),y=Math.round(p.y-side/2)
+ lightCanvas.style.transform='translate('+x+'px,'+y+'px)'
+ c.setTransform(dpr,0,0,dpr,-x*dpr,-y*dpr)
+ // Vitra a2f9913 glass.wgsl: proximity affects only the inner rim.
+ const power=lamp.power/100*p.opacity,day=body.classList.contains('day')
+ function gradient(reach,lip){
+   const g=c.createRadialGradient(p.x,p.y,0,p.x,p.y,reach)
+   for(let i=0;i<=20;i++){
+     const t=i/20
+     const weight=lip?1-t*t*(3-2*t):1-t
+     const alpha=Math.round(255*Math.pow(weight,lamp.falloff/50))
+     g.addColorStop(t,lamp.hue+alpha.toString(16).padStart(2,'0'))
+   }
+   return g
+ }
+ const rim=gradient(r,false),glint=gradient(r*96/110,true)
+ function light(el,solid=false){
+   const b=el.getBoundingClientRect()
+   if(!b.width||!b.height||b.right<x||b.left>x+side||b.bottom<y||b.top>y+side)return
+   const radius=Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius)||0,b.width/2,b.height/2)
+   c.beginPath();c.roundRect(b.x,b.y,b.width,b.height,radius)
+   if(solid){
+     c.globalCompositeOperation='destination-out';c.globalAlpha=1;c.fillStyle='#000';c.fill()
+     c.globalCompositeOperation='source-over'
+   }
+   if(body.classList.contains('flat')&&!el.matches('.optic'))return
+   if(p.x<=b.left-32||p.x>=b.right+32||p.y<=b.top-32||p.y>=b.bottom+32)return
+   if(el.matches('.picker'))return
+   const lip=el.matches('.bar,.handle,header,input,select,progress,.toggle')
+   const strength=el.matches('nav b,.appicon')?1.14:1
+   const peak=lip ? .08 : day ? .60 : 60*strength/255
+   c.strokeStyle=lip?glint:rim
+   const depth=lip?1.6:3*strength
+   const count=Math.ceil(depth*dpr),step=depth/count
+   for(let i=0;i<count;i++){
+     const inset=(i+.5)*step,d=inset/strength
+     if(b.width<=2*inset||b.height<=2*inset)break
+     const weight=lip?1-inset/1.6:d < .8 ? .2+d : d < 1.7 ? 1-.78*(d-.8)/.9 : .22*(3-d)/1.3
+     c.globalAlpha=clamp(weight*peak*power,0,1)
+     c.lineWidth=step
+     c.beginPath()
+     c.roundRect(b.x+inset,b.y+inset,b.width-2*inset,b.height-2*inset,Math.max(0,radius-inset))
+     c.stroke()
+   }
+ }
+ function layer(el){
+   if(el.hidden)return
+   light(el,true)
+   for(const child of el.querySelectorAll('.bar,.handle,.appicon,button,select,input,progress,summary,#lens')){
+     const container=child.closest('main,.scrollArea')||el
+     const b=container.getBoundingClientRect()
+     c.save();c.beginPath();c.rect(b.left,b.top,b.width,b.height);c.clip()
+     light(child);c.restore()
+   }
+ }
+ c.save()
+ const nav=$('nav').getBoundingClientRect()
+ c.beginPath();c.rect(nav.left,nav.top,nav.width,nav.height);c.clip()
+ for(const icon of all('body nav button b'))light(icon)
+ c.restore()
+ for(const el of [...stack.map(app=>app.el),$('.lab'),$('header'),$('#status')])layer(el)
+ for(const el of all('body>.optic'))light(el,true)
+ for(const el of [$('#lensDock'),inspector,...all('body>.picker')])layer(el)
+ if(Math.abs(p.opacity-target)>.004||Math.hypot(p.x-p.tx,p.y-p.ty)>.15||stack.some(app=>app.playing())||overlay||$('body > nav').getAnimations({subtree:true}).length)requestLight()
+}
+window.addEventListener('pointermove',e=>{
+ if(!pointer.inside){pointer.x=e.clientX;pointer.y=e.clientY}
+ pointer.inside=true;pointer.tx=e.clientX;pointer.ty=e.clientY;requestLight()
+},{passive:true})
+function fadeLight(){pointer.inside=false;requestLight()}
+document.documentElement.addEventListener('pointerleave',fadeLight)
+window.addEventListener('blur',fadeLight)
+window.addEventListener('pointerup',e=>{if(e.pointerType==='touch')fadeLight();else requestLight()})
+for(const type of ['scroll','resize','click','keydown','transitionend','animationend','input','pointerdown'])window.addEventListener(type,requestLight,true)
+new ResizeObserver(()=>{
+ if(!inspector.hidden)positionPane(inspector,inspector.offsetLeft,inspector.offsetTop)
+ requestLight()
+}).observe(inspector)
+const languageMenu=$('#language')
+const localeStorageKey='vitra.motion.language'
+try{
+ const saved=localStorage.getItem(localeStorageKey)
+ if([...languageMenu.options].some(option=>option.value===saved))languageMenu.value=saved
+}catch{}
+function applyLanguage(){
+ clearOverlay()
+ closePickers()
+ vitraLocale.select(languageMenu.value)
+ localize(body)
+ document.title='Vitra · '+translateLabel('Motion study')
+ repaintLens?.(true)
+ reserveToolbarSpace()
+}
+languageMenu.onchange=()=>{
+ try{localStorage.setItem(localeStorageKey,languageMenu.value)}catch{}
+ applyLanguage()
+}
+window.addEventListener('languagechange',()=>{
+ if(languageMenu.value==='auto')applyLanguage()
+})
+resetLight()
+applyLanguage()
+</script></html>

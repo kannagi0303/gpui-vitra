@@ -1431,7 +1431,11 @@ impl WgpuRendererCore {
         }
         let mut effects = self.effects.as_ref().filter(|_| ordered).map(|e| e.lock());
         let output = frame_view;
-        let intermediate = glass.then(|| effects.as_mut().unwrap().scene(device, output));
+        // Gallery transitions may capture the scene even in flat mode.
+        let needs_scene = glass || scene.quads.iter().filter(|q| vitra_glass::aura::is_aura(q))
+            .filter_map(vitra_glass::aura::resolve)
+            .any(|bytes| (-108.0..=-101.0).contains(&f32::from_le_bytes(bytes[8..12].try_into().unwrap())));
+        let intermediate = needs_scene.then(|| effects.as_mut().unwrap().scene(device, output));
         let frame_view = intermediate.as_ref().unwrap_or(output);
         let depth_view = &self
             .depth_texture
@@ -1647,7 +1651,7 @@ impl WgpuRendererCore {
             }
         }
 
-        if glass {
+        if needs_scene {
             effects
                 .as_ref()
                 .unwrap()

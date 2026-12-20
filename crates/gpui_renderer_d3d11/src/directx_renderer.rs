@@ -434,7 +434,9 @@ impl D3D11Renderer {
         let depth_scale = quad_depth_scale(scene.quads.len());
         // Never draw foreground rectangles into a backdrop before it is sampled.
         let glass = glass::Frame::new(&scene.quads);
-        let opaque_end = glass.plan.first;
+        let opaque_end = scene.quads[..glass.plan.first].iter()
+            .position(vitra_glass::aura::is_aura)
+            .unwrap_or(glass.plan.first);
         self.pre_draw(
             &match background_appearance {
                 WindowBackgroundAppearance::Opaque => [1.0f32; 4],

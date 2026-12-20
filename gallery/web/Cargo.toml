@@ -1,0 +1,40 @@
+[workspace]
+
+[package]
+build = "../build.rs"
+name = "vitra-gallery-web"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "vitra-gallery-web"
+path = "../src/main.rs"
+
+[dependencies]
+gpui-vitra = { path = "../.." }
+gpui_platform_web = { version = "=0.3.0", default-features = false }
+gpui-kit-assets = "=1.0.0"
+wasm-bindgen = "0.2"
+web-time = "1"
+js-sys = "0.3"
+web-sys = { version = "0.3", features = [
+    "Window", "Navigator", "Storage", "UserActivation",
+    "AudioContext", "AudioContextState", "AudioDestinationNode", "AudioBuffer",
+    "AudioBufferSourceNode", "AudioScheduledSourceNode", "AudioNode", "GainNode", "AudioParam",
+] }
+console_error_panic_hook = "0.1"
+
+# Only this application replaces the renderer used by the upstream web platform.
+[patch.crates-io]
+gpui_renderer_wgpu = { path = "../../crates/gpui_renderer_wgpu" }
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = "debuginfo"
+
+[build-dependencies]
+serde_json = "1"
