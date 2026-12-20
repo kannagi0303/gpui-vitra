@@ -4,44 +4,34 @@
 </h1>
 
 <p align="center">
+  <strong><a href="https://kannagi0303.github.io/gpui-vitra/">Live demo</a></strong> ·
   <a href="#desktop-gallery">Desktop Gallery</a> ·
   <a href="#web-gallery">Web Gallery</a> ·
   <a href="#use-the-library">Use the library</a>
 </p>
 
-gpui-vitra is a Rust UI library built with GPUI and GPUI Component. Add controls, glass surfaces, and animated lighting to your desktop app.
+A Rust UI library built with GPUI and GPUI Component.
+Add custom controls, glass effects, and animated lighting to desktop apps.
 
-## Explore the Gallery
+## Gallery
 
-The Gallery runs as a desktop app or in a browser. Both builds share the same [Rust UI](gallery/src/main.rs). Open an app from the left side of the desktop to try it.
+Try the same [Rust UI](gallery/src/main.rs) on your desktop or in a browser.
 
-| App | What to try |
-| --- | --- |
-| Buttons | Compare button sizes, icons, and task states. |
-| Selection | Try switches, checkboxes, and menus. |
-| Fields | Edit text and drag the slider to update the progress bar. |
-| Materials | Switch between Panel, Crystal, Frost, and Dusk. |
-| Windows | Drag and resize windows. Overlap them to see the glass effect. |
-| Lens | Drag a lens over text or icons. Double-click it to adjust the optics. |
-| About | View project details and the license. |
-
-Use the top bar to change the theme, surface, accent color, and lighting. Use the bottom bar to compare nine transitions and four playback modes.
+- Open apps on the left to try buttons, switches, and text fields.
+- Overlap windows or drag the lens over text to see how glass bends the background.
+- Change the theme and lighting at the top. Compare transitions at the bottom.
 
 ### Desktop Gallery
 
-Install stable Rust and the [native dependencies for your platform](.github/workflows/build.yml). Run this command from the repository root.
+Install stable Rust and the [platform dependencies](.github/workflows/build.yml). Run from the repository root.
 
 ```sh
 cargo run --locked --manifest-path gallery/Cargo.toml
 ```
 
-The Gallery is a separate app. Adding gpui-vitra to your project does not build the Gallery app.
-
 ### Web Gallery
 
-The WebAssembly build requires WebGPU. Use a desktop browser with hardware acceleration enabled. Open the site over HTTPS or on localhost. There is no WebGL fallback.
-
-To run the demo locally, start in the repository root.
+The WebAssembly demo requires WebGPU and hardware acceleration. Use HTTPS or localhost. WebGL is not supported.
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -50,65 +40,56 @@ cd gallery/web
 trunk serve
 ```
 
-Open the local URL that Trunk prints. To build the static site, run `trunk build --release` in `gallery/web`. The output goes to `gallery/web/dist/`.
+Open the URL Trunk prints. Run `trunk build --release` in `gallery/web` to build the site in `dist/`.
 
-Both Gallery builds read assets and translations from [the HTML prototype](prototypes/) at build time. Keep that folder in your checkout.
+Both builds need the [prototype assets and translations](prototypes/).
 
 ## Use the library
 
-Add one dependency to your application's Cargo.toml. This example pins a revision with the shared controls.
+Add gpui-vitra to `Cargo.toml`. The Gallery builds separately.
 
 ```toml
 [dependencies]
 gpui-vitra = { git = "https://github.com/kannagi0303/gpui-vitra.git", rev = "f9f98ddc26a707ad2523319fd2c56c3a52a58fe3" }
 ```
 
-Use [Vitra::run](src/lib.rs) to initialize the platform, assets and GPUI Component before opening a window. Wrap the view in a GPUI Component Root. [Gallery startup](gallery/src/main.rs) shows the complete sequence. No application-level Cargo renderer patch is required.
+Start your desktop app with [Vitra::run](src/lib.rs). Wrap your view in GPUI Component’s `Root`. See [Gallery startup](gallery/src/main.rs) and [control examples](gallery/src/samples.rs).
 
-Import `gpui_vitra::controls::Button` explicitly for the Vitra button. The prelude exports GPUI Component's Button for compatibility. [Control examples](gallery/src/samples.rs) also cover Toggle, Checkbox, Select, Progress, input surfaces and slider primitives. Keep input state, actions and data in the application.
+Import `gpui_vitra::controls::Button` for Vitra buttons. The prelude exports GPUI Component’s `Button`.
 
 ## Customize the theme
 
-[Vitra::run](src/lib.rs) installs the default Glass theme with a neutral palette. Use [VitraTheme](src/theme.rs) to change selection metrics and surface style. Use `apply_with` to change light/dark mode or the palette. The optional customization runs after the defaults on each palette change.
+Vitra starts with a neutral Glass theme. Switch to Flat without changing the palette.
 
 ```rust
-use gpui_vitra::{
-    App, rgb,
-    component::ThemeMode,
-    theme::{Palette, SurfaceStyle, VitraTheme},
-};
+use gpui_vitra::{App, theme::{SurfaceStyle, VitraTheme}};
 
-fn use_light_flat(cx: &mut App) {
+fn use_flat(cx: &mut App) {
     let mut theme = VitraTheme::current(cx);
     theme.surface = SurfaceStyle::Flat;
-    theme.selection.checked_opacity = 0.9;
-    let palette = Palette {
-        accent: Some((74, 144, 226)),
-        customize: Some(|t| t.primary = rgb(0x285ec9).into()),
-    };
-    theme.apply_with(ThemeMode::Light, palette, cx);
+    theme.apply(cx);
 }
 ```
 
-For a surface-only change, edit `VitraTheme::current(cx)` and call `apply(cx)` to retain the palette. Use `Palette::current(cx).panel(dark, aura_strength)` for the window fill. For visual comparisons, match the palette, UI scale and backdrop as well as the surface style. A glass lens samples the scene drawn beneath it in the application window.
+Use [`apply_with`](src/theme.rs) to change the color mode or palette.
 
 ## Rendering
 
-The target platform selects its own backend. Glass and Aura Light share [WGSL sources](shaders).
-
-| Target | Backend | Build and rendering notes |
+| Platform | Backend | Notes |
 | --- | --- | --- |
-| Windows | Direct3D 11 | Build locally with the Windows SDK and FXC. |
-| Linux | WGPU | The build workflow renders scenes with Vulkan Lavapipe. |
-| macOS | Metal | Scene rendering requires a Metal device. The Gallery wallpaper and transition effects are not yet supported on Metal. |
-| Web Gallery | WebGPU | The [web app](gallery/web/Cargo.toml) selects the Vitra WGPU renderer. |
-
-The rendered scenes exercise effects. Check interactive control states separately in the Gallery.
+| Windows | Direct3D 11 | Requires the Windows SDK and FXC for local builds. |
+| Linux | WGPU | CI uses Vulkan Lavapipe. |
+| macOS | Metal | Gallery wallpaper and transitions are not yet supported. |
+| Web Gallery | WebGPU | The [web app](gallery/web/Cargo.toml) uses Vitra’s WGPU renderer. |
 
 ## License
 
-The original code in [gpui-vitra](src), [vitra-glass](crates/vitra-glass) and the [shared WGSL shaders](shaders) is available under the [MIT License](LICENSE-MIT).
+- [gpui-vitra](src), [vitra-glass](crates/vitra-glass), and [shaders](shaders) — [MIT](LICENSE-MIT)
+- GPUI platform and renderer crates — Apache-2.0. See each [crate](crates) for notices.
+- IBM Plex Sans — [SIL Open Font License 1.1](gallery/web/plex/LICENSE.txt)
 
-The GPUI platform and renderer crates under `crates/gpui_platform_*` and `crates/gpui_renderer_*` retain their Apache-2.0 licenses. Each crate includes its own LICENSE-APACHE file and upstream notices.
+## A note from the author
 
-The Web Gallery bundles IBM Plex Sans under the [SIL Open Font License 1.1](gallery/web/plex/LICENSE.txt).
+When Zed released GPUI, I turned the controls I built for [yt-dlp-gui-v2](https://github.com/kannagi0303/yt-dlp-gui-v2) into the standalone library it uses today.
+
+— [Kannagi](https://github.com/kannagi0303)
