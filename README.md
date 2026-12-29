@@ -10,8 +10,10 @@
   <a href="#use-the-library">Use the library</a>
 </p>
 
-A Rust UI library built with GPUI and GPUI Component.
-Add custom controls, glass effects, and animated lighting to desktop apps.
+Vitra adds glass, refraction, and pointer lighting to GPUI apps.
+It uses GPUI 0.3.0 and GPUI Kit 1.2.0 for controls, input, and focus.
+
+The live demo follows the latest Pages deployment. Build the Gallery locally to try this revision.
 
 ## Gallery
 
@@ -46,16 +48,20 @@ Both builds need the [prototype assets and translations](prototypes/).
 
 ## Use the library
 
-Add gpui-vitra to `Cargo.toml`. The Gallery builds separately.
+To try v0.2.0, check out this revision next to your app and add it to your app's `Cargo.toml`.
 
 ```toml
 [dependencies]
-gpui-vitra = { git = "https://github.com/kannagi0303/gpui-vitra.git", rev = "f9f98ddc26a707ad2523319fd2c56c3a52a58fe3" }
+gpui-vitra = { path = "../gpui-vitra", version = "=0.2.0" }
 ```
 
-Start your desktop app with [Vitra::run](src/lib.rs). Wrap your view in GPUI Component’s `Root`. See [Gallery startup](gallery/src/main.rs) and [control examples](gallery/src/samples.rs).
+For a Git dependency, replace `path` with `git = "https://github.com/kannagi0303/gpui-vitra.git"` and set `rev` to the commit you tested.
+
+Start your desktop app with [Vitra::run](src/lib.rs). It sets up the renderer, icons, Kit, and theme. Wrap your view in `gpui_vitra::component::Root`. See [Gallery startup](gallery/src/main.rs) and [control examples](gallery/src/samples.rs).
 
 Import `gpui_vitra::controls::Button` for Vitra buttons. The prelude exports GPUI Component’s `Button`.
+
+If your app also depends on `gpui-component`, `gpui-base`, or `gpui-kit-assets`, use 1.2.0 for all three. Keep GPUI at 0.3.0.
 
 ## Customize the theme
 
@@ -74,6 +80,8 @@ fn use_flat(cx: &mut App) {
 Use [`apply_with`](src/theme.rs) to change the color mode or palette.
 
 ## Rendering
+
+Vitra keeps [GPUI platform sources](upstream) separate from its [renderer adapters](crates). The Gallery enables extra effects for its wallpaper and transitions. Apps can use glass and lighting without building the Gallery.
 
 | Platform | Backend | Notes |
 | --- | --- | --- |

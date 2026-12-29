@@ -4,5 +4,5 @@ dist = "dist"
 public_url = "./"
 
 [watch]
-watch = ["../build.rs", "../../prototypes", ".", "../src", "../../src", "../../shaders", "../../crates/vitra-glass", "../../crates/gpui_renderer_wgpu"]
+watch = ["../build.rs", "../../prototypes", ".", "../src", "../../src", "../../shaders", "../../crates/vitra-glass", "../../crates/vitra-renderer-wgpu", "../../upstream/gpui_renderer_wgpu", "../../crates/gpui_platform_web", "../../upstream/gpui_platform_web"]
 ignore = ["target", "dist"]

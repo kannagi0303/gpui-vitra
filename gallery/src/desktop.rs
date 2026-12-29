@@ -6,6 +6,10 @@ use gpui_vitra::controls::Button as Action;
 mod appearance;
 #[path = "geometry.rs"]
 mod geometry;
+#[path = "inspector.rs"]
+mod inspector;
+#[path = "launcher.rs"]
+mod launcher;
 #[path = "lifecycle.rs"]
 mod lifecycle;
 #[path = "toolbars.rs"]
@@ -74,9 +78,11 @@ pub(super) struct Desktop {
     stack: Vec<usize>,
     focus: [gpui::FocusHandle; 7],
     focus_next: bool,
+    launcher: launcher::Launcher,
+    inspector: Option<inspector::Inspector>,
     hover: [opening::Hover; 7],
     resize: Option<geometry::Resize>,
-    sound: bool,
+    pub(super) sound: bool,
     drag: Option<(usize, f32, f32)>,
     size: (f32, f32),
     lab_height: f32,
@@ -127,6 +133,8 @@ impl Desktop {
                 handle
             }),
             focus_next: false,
+            launcher: Default::default(),
+            inspector: None,
             hover: Default::default(),
             resize: None,
             sound: true,
@@ -235,7 +243,26 @@ impl Gallery {
             if m.control || m.alt || m.platform {
                 return;
             }
+            // An open menu owns Escape. A focused slider owns the arrow keys.
+            let arrow = matches!(k.key.as_str(), "left" | "right" | "up" | "down");
+            if w.context_stack().iter().any(|ctx| {
+                ctx.contains("VitraPopup") || (arrow && ctx.contains("VitraSlider"))
+            }) {
+                return;
+            }
             let _ = view.update(cx, |g, cx| {
+                if k.key == "f8" {
+                    g.desk.inspector = g.desk.inspector.is_none().then(Default::default);
+                    cx.stop_propagation();
+                    cx.notify();
+                    return;
+                }
+                if k.key == "escape" && g.desk.launcher.order.pending() {
+                    g.desk.drop_icon(false, cx);
+                    cx.stop_propagation();
+                    cx.notify();
+                    return;
+                }
                 if g.desk.swatches
                     && g.desk
                         .custom
@@ -324,6 +351,12 @@ impl Gallery {
                             if g.desk.motion.lamp.enabled {
                                 cx.notify()
                             }
+                            if g.desk.launcher.order.pending(){
+                                if e.dragging(){ g.desk.move_icon((e.position.x.into(),e.position.y.into()),cx); }
+                                else {g.desk.drop_icon(false,cx);}
+                                cx.notify();
+                                return;
+                            }
                             if !e.dragging() {
                                 if g.desk.release_pointer() {
                                     cx.notify()
@@ -361,6 +394,10 @@ impl Gallery {
                 window.on_mouse_event::<MouseUpEvent>(move |e, phase, _, cx| {
                     if e.button == MouseButton::Left && phase.capture() {
                         let _ = view.update(cx, |g, cx| {
+                            if g.desk.launcher.order.pending() {
+                                g.desk.drop_icon(true,cx);
+                                cx.notify();
+                            }
                             if g.desk.release_pointer() {
                                 cx.notify()
                             }
@@ -453,7 +490,7 @@ impl Gallery {
         let d = &self.desk;
         let f = &d.frames[i];
         let (x, y, width, height) = geometry::rect(i, d);
-        let (ax, ay, size, cell, pitch, compact) = geometry::launcher(i, d);
+        let (ax, ay, size, cell, pitch, compact) = geometry::launcher(d.launcher.order.slot(i), d);
         let (ax, ay) = d.motion.icon(i, ax, ay, cx);
         let (_, lift) = d.hover[i].layout(size);
         let active = d.front() == Some(i);
@@ -643,10 +680,8 @@ impl Render for Gallery {
         if pw > 0. && ((pw, ph) != (w, h) || (toolbar > 0. && toolbar != self.desk.lab_height)) {
             self.desk.dismiss();
             self.desk.release_pointer();
-            let from = std::array::from_fn(|i| {
-                let (x, y, ..) = geometry::launcher(i, &self.desk);
-                self.desk.motion.icon(i, x, y, cx)
-            });
+            let from = self.desk.icon_positions(cx);
+            self.desk.launcher.order.finish(false);
             self.desk.motion.resize(from);
         }
         self.desk.size = (w, h);
@@ -670,8 +705,10 @@ impl Render for Gallery {
             self.desk
                 .motion
                 .begin(window, self.aura_on, cx.reduce_motion(), capture.is_some());
+        let positions = self.desk.icon_positions(cx);
         let d = &self.desk;
         let moving = animating
+            || (!cx.reduce_motion() && d.launcher.moving())
             || d.frames.iter().any(|f| f.opening.running())
             || d.hover.iter().any(|h| h.running())
             || (!cx.reduce_motion()
@@ -706,58 +743,92 @@ impl Render for Gallery {
             .child(self.drag_events(cx))
             .child(d.motion.wallpaper(dark));
         let compact = w < 490.;
+        let mut floating = None;
         for (i, name) in NAMES.iter().enumerate() {
-            let (x, y, size, width, pitch, small) = geometry::launcher(i, d);
+            let (slot_x, slot_y, size, width, pitch, small) =
+                geometry::launcher(d.launcher.order.slot(i), d);
+            let held = d.launcher.order.dragging().is_some_and(|(id, _)| id == i);
             let open = d.frames[i].pos.is_some();
-            let (x, y) = d.motion.icon(i, x, y, cx);
+            let (x, y) = positions[i];
             let (scaled, lift) = d.hover[i].layout(size);
             let offset = (size - scaled) * 0.5;
             let icon = div().relative().size(px(size)).flex_none().child(
-                opening::tile(i, scaled, glass_on)
+                opening::animated_tile(i, scaled, glass_on, d.launcher.pose(i, cx))
                     .absolute()
                     .left(px(offset))
                     .top(px(offset + lift))
                     .child(d.motion.rim(scaled * 0.29, 1.14, cx)),
             );
-            scene = scene.child(
-                xy(x, y)
-                    .id(("app", i))
-                    .flex()
-                    .flex_col()
-                    .items_center()
-                    .justify_center()
-                    .w(px(width))
-                    .h(px(pitch))
-                    .gap(px(6.))
-                    .rounded_lg()
-                    .when(d.front() == Some(i), |b| b.bg(fg.opacity(0.08)))
-                    .hover(|b| b.bg(rgba(0x88888833)))
-                    .cursor_pointer()
-                    .children(d.motion.part(9.))
-                    .when(open, |b| {
-                        b.child(
-                            xy(4., pitch * 0.5 - if small { 2. } else { 13. })
-                                .rounded_full()
-                                .size(px(5.))
-                                .bg(fg),
-                        )
-                    })
-                    .on_hover(cx.listener(move |g, over: &bool, _, cx| {
-                        g.desk.hover[i].set(*over, cx.reduce_motion());
-                        cx.notify();
-                    }))
-                    .on_click(cx.listener(move |g, _, _, cx| g.toggle_app(i, cx)))
-                    .child(icon)
-                    .when(!small, |b| {
-                        b.child(
-                            div()
-                                .text_xs()
-                                .h(px(15.))
-                                .line_height(px(15.))
-                                .child(tr(name)),
-                        )
+            let cell = xy(x, y)
+                .id(("app", i))
+                .flex()
+                .flex_col()
+                .items_center()
+                .justify_center()
+                .w(px(width))
+                .h(px(pitch))
+                .gap(px(6.))
+                .rounded_lg()
+                .when(d.front() == Some(i), |b| b.bg(fg.opacity(0.08)))
+                .hover(|b| b.bg(rgba(0x88888833)))
+                .cursor_pointer()
+                .children(d.motion.part(9.))
+                .when(open, |b| {
+                    b.child(
+                        xy(4., pitch * 0.5 - if small { 2. } else { 13. })
+                            .rounded_full()
+                            .size(px(5.))
+                            .bg(fg),
+                    )
+                })
+                .on_hover(cx.listener(move |g, over: &bool, _, cx| {
+                    if *over && !g.desk.launcher.order.pending() {
+                        g.desk.launcher.pulse(i);
+                    }
+                    g.desk.hover[i].set(*over, cx.reduce_motion());
+                    cx.notify();
+                }))
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(move |g, e: &MouseDownEvent, _, _| {
+                        g.desk.launcher.suppress_click = false;
+                        g.desk.launcher.order.press(
+                            i,
+                            (e.position.x.into(), e.position.y.into()),
+                            (x, y),
+                        );
                     }),
-            );
+                )
+                .on_click(cx.listener(move |g, e: &gpui::ClickEvent, _, cx| {
+                    if !g.desk.launcher.suppress_click || matches!(e, gpui::ClickEvent::Keyboard(_))
+                    {
+                        g.toggle_app(i, cx)
+                    }
+                }))
+                .child(icon)
+                .when(!small, |b| {
+                    b.child(
+                        div()
+                            .text_xs()
+                            .h(px(15.))
+                            .line_height(px(15.))
+                            .child(tr(name)),
+                    )
+                });
+            if held {
+                floating = Some(cell);
+                scene = scene.child(
+                    xy(slot_x, slot_y)
+                        .w(px(width))
+                        .h(px(pitch))
+                        .rounded_lg()
+                        .bg(fg.opacity(0.1))
+                        .border_1()
+                        .border_color(fg.opacity(0.25)),
+                );
+            } else {
+                scene = scene.child(cell);
+            }
         }
         let fade = if d.welcome {
             1.
@@ -894,10 +965,14 @@ impl Render for Gallery {
         }
         if d.settings {
             scene = scene.child(
-                panel(cx)
-                    .absolute()
-                    .top(px(59.))
-                    .right(px(10.))
+                d.launcher
+                    .panel(
+                        panel(cx),
+                        w - 10. - (w - 20.).clamp(1., 390.) * 0.5,
+                        59.,
+                        10.,
+                        cx,
+                    )
                     .rounded_xl()
                     .shadow_lg()
                     .p_3()
@@ -936,6 +1011,21 @@ impl Render for Gallery {
                     ),
             )
         }
+        if self.desk.inspector.is_some() {
+            let held = self.desk.launcher.order.dragging().map(|(id, _)| id);
+            let windows = std::array::from_fn(|i| {
+                (self.desk.stack.contains(&i) && (i != 5 || self.desk.chart))
+                    .then(|| self.desk.frames[i].opening.center.get())
+                    .flatten()
+            });
+            let manual =
+                self.desk.drag.is_some() || self.desk.resize.is_some() || cx.reduce_motion();
+            if let Some(monitor) = &mut self.desk.inspector {
+                monitor.frame(positions, windows, held, manual);
+            }
+        }
         scene
+            .children(floating)
+            .children(self.desk.inspector.as_ref().map(|m| m.panel(cx)))
     }
 }

@@ -1,4 +1,7 @@
 //! Render deterministic scenes through GPUI's native batch loop without a window.
+mod frames;
+mod overlap;
+use frames::Frames;
 use gpui::{
     BorderStyle, Bounds, ContentMask, DevicePixels, Hsla, PlatformHeadlessRenderer, Quad, Scene,
     hsla, point, size,
@@ -82,7 +85,6 @@ fn render(
     let image = renderer
         .render_scene_to_image(&scene, size(DevicePixels(W as i32), DevicePixels(H as i32)))
         .unwrap();
-    image.save(format!("render-output/{name}.png")).unwrap();
     let [r, g, b, a] = image.get_pixel(100, 64).0;
     assert!(
         r > 250 && g < 5 && b < 5 && a == 255,
@@ -98,14 +100,48 @@ fn changed(a: &RgbaImage, b: &RgbaImage) -> usize {
         .count()
 }
 fn main() {
-    std::fs::create_dir_all("render-output").unwrap();
+    let mut frames = Frames::from_args();
     let mut renderer = Renderer::new().unwrap();
     let base = render(&mut renderer, "base", false, false, None);
     let glass = render(&mut renderer, "glass", false, true, None);
     let aura = render(&mut renderer, "aura", false, false, Some(0.));
     let later = render(&mut renderer, "aura-later", false, false, Some(17.25));
     let both = render(&mut renderer, "combined", false, true, Some(0.));
-    render(&mut renderer, "light", true, true, Some(0.));
+    let light = render(&mut renderer, "light", true, true, Some(0.));
+    let reset = render(&mut renderer, "reset", false, false, None);
+    let near = [0.5, 0.125];
+    let under = overlap::render(&mut renderer, near, false);
+    let lens = overlap::render(&mut renderer, near, true);
+    let far = overlap::render(&mut renderer, [0., 1.], true);
+    for (name, image) in [
+        ("base", &base),
+        ("glass", &glass),
+        ("aura", &aura),
+        ("aura-later", &later),
+        ("combined", &both),
+        ("light", &light),
+        ("reset", &reset),
+        ("underlay", &under),
+        ("lens-near", &lens),
+        ("lens-far", &far),
+    ] {
+        frames.check(name, image);
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let restored = overlap::snapshot(&mut renderer);
+        frames.check("flat-snapshot", &restored);
+        assert_eq!(
+            restored.get_pixel(100, 100).0,
+            [255, 0, 0, 255],
+            "snapshot restore"
+        );
+        assert_eq!(
+            restored.get_pixel(500, 100).0,
+            [0, 0, 255, 255],
+            "snapshot clip"
+        );
+    }
     for (name, a, b) in [
         ("glass", &base, &glass),
         ("aura", &base, &aura),
@@ -120,9 +156,34 @@ fn main() {
     for (x, y) in [(4, 4), (590, 60), (318, 186)] {
         assert_eq!(base.get_pixel(x, y), glass.get_pixel(x, y), "clip {x},{y}");
     }
+    assert!(base == reset, "stale effect");
     assert_eq!(
-        base,
-        render(&mut renderer, "reset", false, false, None),
-        "stale effect"
+        lens.get_pixel(221, 97),
+        under.get_pixel(221, 97),
+        "rounded corner"
     );
+    assert_eq!(lens.get_pixel(393, 195).0, [255, 0, 0, 255], "foreground");
+    assert!(
+        lens.get_pixel(222, 192)[1] > 180 && under.get_pixel(222, 192)[1] < 150,
+        "rim: {:?}, under: {:?}, near: {:?}, far: {:?}",
+        lens.get_pixel(222, 192),
+        under.get_pixel(222, 192),
+        lens.get_pixel(380, 96),
+        far.get_pixel(380, 96)
+    );
+    for (x, a, b) in [(286, &lens, &under), (308, &under, &lens)] {
+        assert!(
+            a.get_pixel(x, 192)[1] > 230 && b.get_pixel(x, 192)[1] < 200,
+            "lens displacement at {x}: {:?} vs {:?}",
+            a.get_pixel(x, 192),
+            b.get_pixel(x, 192)
+        );
+    }
+    assert!(
+        (0..3).any(|c| lens.get_pixel(380, 96)[c].saturating_sub(far.get_pixel(380, 96)[c]) > 8),
+        "missing pointer highlight: {:?} vs {:?}",
+        lens.get_pixel(380, 96),
+        far.get_pixel(380, 96)
+    );
+    frames.finish();
 }

@@ -51,6 +51,7 @@ pub(super) struct Opening {
     style: usize,
     origin: OnceCell<[f32; 2]>,
     burst: bool,
+    pub center: std::cell::Cell<Option<(f32, f32)>>,
 }
 
 impl Opening {
@@ -131,6 +132,9 @@ impl Motion {
     ) -> Div {
         let t = opening.clock.time();
         if t >= 1. {
+            opening
+                .center
+                .set(opening.clock.forward.then_some((x + w * 0.5, y + h * 0.5)));
             return if opening.clock.forward { window } else { div() };
         }
         // Like getBoundingClientRect() at launch, sample the hovered icon
@@ -144,6 +148,7 @@ impl Motion {
         let (cx, cy) = (x + w * 0.5, y + h * 0.5);
         let mut a = blank();
         a[1] = [cx + (ax - cx) * k(1), cy + (ay - cy) * k(1), w, h];
+        opening.center.set(Some((a[1][0], a[1][1])));
         a[2] = [k(2), k(3), k(4).to_radians(), k(5).to_radians()];
         // CSS interpolates an omitted property across the surrounding keys
         // which define it, independently of the transform keyframe intervals.
@@ -216,6 +221,15 @@ fn burst(mut layer: Div, t: f32, [ax, ay]: [f32; 2], [cx, cy, w]: [f32; 3]) -> D
 }
 
 pub(super) fn tile(i: usize, size: f32, glass: bool) -> Div {
+    animated_tile(i, size, glass, Default::default())
+}
+
+pub(super) fn animated_tile(
+    i: usize,
+    size: f32,
+    glass: bool,
+    pose: gpui_vitra::motion::MotionTransform,
+) -> Div {
     let color = if i == 6 {
         0x142136
     } else {
@@ -270,7 +284,7 @@ pub(super) fn tile(i: usize, size: f32, glass: bool) -> Div {
         let scale = if size == 20. {
             0.46
         } else {
-            (size / 38.).min(1.)
+            (size / 38.).min(1.) * pose.scale.x
         };
         return tile.child(
             div().flex().items_center().gap(px(2. * scale)).children(
@@ -296,5 +310,19 @@ pub(super) fn tile(i: usize, size: f32, glass: bool) -> Div {
         "lens",
     ][i];
     let glyph = if size == 20. { 14. } else { size * 0.55 };
-    tile.child(icon(name, glyph, gpui::white()))
+    tile.child(transform_icon(icon(name, glyph, gpui::white()), pose))
+}
+
+pub(super) fn transform_icon(
+    svg: gpui::Svg,
+    pose: gpui_vitra::motion::MotionTransform,
+) -> gpui::Svg {
+    if pose == gpui_vitra::motion::MotionTransform::identity() {
+        return svg;
+    }
+    svg.with_transformation(
+        gpui::Transformation::rotate(gpui::radians(pose.rotation_radians))
+            .with_scaling(gpui::size(pose.scale.x, pose.scale.y))
+            .with_translation(pose.translation),
+    )
 }

@@ -1,7 +1,10 @@
 //! Fixed desktop chrome. The measured lab height reserves space for windows
 //! and the launcher when the four actions move onto their own row.
 use super::*;
-use gpui_vitra::component::{menu::PopupMenuItem, tooltip::Tooltip};
+use gpui_vitra::component::{
+    menu::PopupMenuItem,
+    tooltip::Tooltip,
+};
 
 fn glyph(
     id: &'static str,
@@ -27,7 +30,12 @@ fn glyph(
         })
         .hover(|b| b.bg(rgba(0x88888833)))
         .tooltip(move |w, cx| Tooltip::new(tr(hint)).build(w, cx))
-        .on_click(cx.listener(move |g, _, _, cx| {
+        .on_click(cx.listener(move |g, e: &gpui::ClickEvent, _, cx| {
+            g.desk.launcher.toolbar_pulse(id);
+            if matches!(id, "settings" | "color") {
+                let p = e.position();
+                g.desk.launcher.popup((p.x.into(), p.y.into()));
+            }
             action(g, cx);
             cx.notify();
         }))
@@ -168,7 +176,11 @@ impl Gallery {
                     g.switch(Target::Theme, cx)
                 })
                 .child(d.motion.anchor(0))
-                .child(motion::icon(if dark { "moon" } else { "sun" }, 14.4, fg)),
+                .child(d.launcher.toolbar_icon(
+                    "mode",
+                    motion::icon(if dark { "moon" } else { "sun" }, 14.4, fg),
+                    cx,
+                )),
             )
             .child(
                 glyph(
@@ -183,10 +195,10 @@ impl Gallery {
                     |g, cx| g.switch(Target::Surface, cx),
                 )
                 .child(d.motion.anchor(1))
-                .child(motion::icon(
-                    if glass { "layers" } else { "square" },
-                    14.4,
-                    fg,
+                .child(d.launcher.toolbar_icon(
+                    "glass",
+                    motion::icon(if glass { "layers" } else { "square" }, 14.4, fg),
+                    cx,
                 )),
             )
             .child(
@@ -201,12 +213,18 @@ impl Gallery {
                         g.desk.swatches = false;
                     },
                 )
-                .child(motion::icon("settings", 14.4, fg)),
+                .child(d.launcher.toolbar_icon(
+                    "settings",
+                    motion::icon("settings", 14.4, fg),
+                    cx,
+                )),
             )
             .child(accent)
             .child(
-                glyph("aura", "Aura Light", self.aura_on, cx, Self::aura)
-                    .child(motion::icon("star", 14.4, aura)),
+                glyph("aura", "Aura Light", self.aura_on, cx, Self::aura).child(
+                    d.launcher
+                        .toolbar_icon("aura", motion::icon("star", 14.4, aura), cx),
+                ),
             )
             .child(
                 glyph(
@@ -216,10 +234,10 @@ impl Gallery {
                     cx,
                     Self::toggle_sound,
                 )
-                .child(motion::icon(
-                    if d.sound { "speaker" } else { "muted" },
-                    14.4,
-                    fg,
+                .child(d.launcher.toolbar_icon(
+                    "sound",
+                    motion::icon(if d.sound { "speaker" } else { "muted" }, 14.4, fg),
+                    cx,
                 )),
             )
             .when(w > 540., |v| {

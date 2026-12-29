@@ -57,18 +57,67 @@ impl AuraLayer {
 }
 
 pub fn is_aura(quad: &Quad) -> bool {
-    quad.border_color.h == BORDER
-        && quad.border_color.s == AURA
-        && quad
-            .background
-            .as_solid()
-            .is_some_and(|c| c.h == BRUSH && c.s == AURA)
+    aura_color(quad).is_some()
+}
+
+fn aura_color(quad: &Quad) -> Option<gpui::Hsla> {
+    if quad.border_color.h != BORDER || quad.border_color.s != AURA {
+        return None;
+    }
+    quad.background
+        .as_solid()
+        .filter(|c| c.h == BRUSH && c.s == AURA)
+}
+
+/// Desktop compositor passes use the third float of the Aura uniform block.
+pub struct GalleryPass {
+    pub slot: usize,
+    pub capture: bool,
+}
+
+impl GalleryPass {
+    pub fn decode(bytes: &[u8; 352]) -> Option<Self> {
+        Self::from_mode(&bytes[8..12])
+    }
+
+    fn from_mode(bytes: &[u8]) -> Option<Self> {
+        let mode = -f32::from_le_bytes(bytes.try_into().unwrap());
+        if !(101.0..=108.0).contains(&mode) {
+            return None;
+        }
+        let pass = mode as u32 - 100;
+        Some(Self {
+            slot: match pass {
+                4 | 6 => 1,
+                5 | 7 => 2,
+                _ => 0,
+            },
+            capture: matches!(pass, 2 | 4 | 5),
+        })
+    }
+}
+
+fn layer_id(color: &gpui::Hsla) -> u32 {
+    (color.l * ID_SCALE).round() as u32
+}
+
+/// Inspect only the mode for WGPU target selection. Resolve the full packet at draw time.
+pub fn is_gallery(quad: &Quad) -> bool {
+    let Some(color) = aura_color(quad) else {
+        return false;
+    };
+    let id = layer_id(&color);
+    LAYERS
+        .lock()
+        .unwrap()
+        .get(&id)
+        .is_some_and(|bytes| GalleryPass::from_mode(&bytes[8..12]).is_some())
 }
 
 /// Resolve a live slot at the snapped device-pixel origin, preserving GPUI opacity.
 pub fn resolve(quad: &Quad) -> Option<[u8; 352]> {
     let color = quad.background.as_solid()?;
-    let id = (color.l * ID_SCALE).round() as u32;
+    let id = layer_id(&color);
     let data = LAYERS.lock().unwrap().get(&id).copied()?;
     let mut bytes = [0u8; 352];
     bytes[..336].copy_from_slice(&data);

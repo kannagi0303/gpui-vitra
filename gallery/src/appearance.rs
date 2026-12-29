@@ -117,10 +117,14 @@ impl Gallery {
     }
     pub(super) fn palette_panel(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let d = &self.desk;
-        panel(cx)
-            .absolute()
-            .top(px(62.))
-            .right(px(14.))
+        d.launcher
+            .panel(
+                panel(cx),
+                d.size.0 - 14. - (d.size.0 - 28.).clamp(1., 306.) * 0.5,
+                62.,
+                14.,
+                cx,
+            )
             .w(px((d.size.0 - 28.).clamp(1., 306.)))
             .max_h(px((d.size.1 - 72.).max(1.)))
             .p_4()

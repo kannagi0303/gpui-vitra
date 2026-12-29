@@ -23,13 +23,9 @@ fn palette() -> Params {
     a
 }
 pub(super) fn bezier(x: f32, a: f32, b: f32, c: f32, d: f32) -> f32 {
-    let (mut lo, mut hi) = (0., 1.);
-    let curve = |t: f32, p: f32, q: f32| 3. * (1. - t) * t * ((1. - t) * p + t * q) + t * t * t;
-    for _ in 0..16 {
-        let t = (lo + hi) * 0.5;
-        if curve(t, a, c) < x { lo = t } else { hi = t }
-    }
-    curve(lo, b, d)
+    gpui_vitra::motion::Easing::cubic_bezier(a, b, c, d)
+        .expect("valid Vitra curve")
+        .sample(x)
 }
 pub struct Lamp {
     pub knobs: [f32; 8],
@@ -170,17 +166,12 @@ impl Motion {
     }
     pub fn icon(&self, i: usize, x: f32, y: f32, cx: &App) -> (f32, f32) {
         if let Some((time, from)) = &self.reflow {
-            if !cx.reduce_motion() {
-                let t = 1.
-                    - bezier(
-                        (time.elapsed().as_secs_f32() * 4.).min(1.),
-                        0.25,
-                        0.1,
-                        0.25,
-                        1.,
-                    );
-                return (x + (from[i].0 - x) * t, y + (from[i].1 - y) * t);
-            }
+            return gpui_vitra::extensions::reorder::flip(
+                from[i],
+                (x, y),
+                time.elapsed(),
+                cx.reduce_motion(),
+            );
         }
         (x, y)
     }
@@ -197,10 +188,9 @@ impl Motion {
             self.cancel();
         }
         if reduce
-            || self
-                .reflow
-                .as_ref()
-                .is_some_and(|(t, _)| t.elapsed().as_secs_f32() >= 0.25)
+            || self.reflow.as_ref().is_some_and(|(t, _)| {
+                t.elapsed() >= Duration::from_millis(gpui_vitra::extensions::reorder::REFLOW_MS)
+            })
         {
             self.reflow = None;
         }
@@ -287,7 +277,7 @@ impl Motion {
         self.pass(1, a)
     }
 }
-pub fn icon(name: &str, size: f32, color: gpui::Hsla) -> impl IntoElement + use<> {
+pub fn icon(name: &str, size: f32, color: gpui::Hsla) -> gpui::Svg {
     gpui::svg()
         .data(spec::icon(name))
         .text_color(color)

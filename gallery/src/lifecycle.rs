@@ -10,7 +10,7 @@ pub(super) enum Target {
 }
 
 impl Desktop {
-    pub(super) fn front(&self) -> Option<usize> {
+    pub(crate) fn front(&self) -> Option<usize> {
         self.stack
             .iter()
             .rev()
@@ -56,7 +56,7 @@ impl Desktop {
 }
 
 impl Gallery {
-    pub(super) fn toggle_app(&mut self, i: usize, cx: &mut Context<Self>) {
+    pub(crate) fn toggle_app(&mut self, i: usize, cx: &mut Context<Self>) {
         if self.desk.visible(i) {
             self.command(i, 0, cx)
         } else {

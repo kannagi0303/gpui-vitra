@@ -2,7 +2,7 @@
 
 [package]
 name = "vitra-gallery"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 publish = false
 
@@ -11,8 +11,22 @@ gpui-vitra = { path = ".." }
 sys-locale = "0.3"
 time = { version = "0.3", features = ["local-offset"] }
 
+# Only the showcase needs the compositor. Keep platform adapters pristine.
+[target.'cfg(windows)'.dependencies]
+vitra-renderer-d3d11 = { path = "../crates/vitra-renderer-d3d11", features = ["gallery-effects"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+vitra-renderer-wgpu = { path = "../crates/vitra-renderer-wgpu", features = ["gallery-effects"] }
+
 [profile.dev]
 debug = 0
 
 [build-dependencies]
 serde_json = "1"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

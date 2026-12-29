@@ -1,5 +1,7 @@
 //! GPUI glass paint packets and ordered scene planning shared by Vitra renderers.
 pub mod aura;
+mod order;
+pub use order::EffectCursor;
 use gpui::{Bounds, Pixels, Quad, Window, fill, hsla};
 
 #[derive(Clone, Copy)]
@@ -96,6 +98,36 @@ pub struct Surface {
     pub radius: f32,
     pub dpi: f32,
     pub reuse_popup: bool,
+}
+
+/// Separate snapshots keep nested popup and title draws from overwriting the player.
+#[derive(Clone, Copy, PartialEq, Eq)]
+#[repr(usize)]
+pub enum Backdrop {
+    Scratch = 0,
+    Player,
+    Popup,
+    Title,
+}
+
+impl Surface {
+    pub fn backdrop(&self) -> Backdrop {
+        match self.flags as u8 {
+            k if k == Glass::Player as u8 => Backdrop::Player,
+            k if k == Glass::Popup as u8 => Backdrop::Popup,
+            k if k == Glass::Title as u8 => Backdrop::Title,
+            _ => Backdrop::Scratch,
+        }
+    }
+
+    /// Native GPUI popovers carry opacity in the fill. Vitra packets use the border.
+    pub fn opacity(&self, fill: gpui::Hsla, border_alpha: f32) -> f32 {
+        if self.backdrop() == Backdrop::Popup && fill.h != BRUSH {
+            (fill.a * 255. / 178.).clamp(0., 1.)
+        } else {
+            border_alpha
+        }
+    }
 }
 
 pub struct GlassPlan {

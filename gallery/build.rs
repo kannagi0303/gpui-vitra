@@ -11,7 +11,7 @@ fn between<'a>(s: &'a str, left: &str, right: &str) -> &'a str {
 }
 fn main() {
     let manifest = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap());
-    let root = if manifest.ends_with("web") {
+    let root = if manifest.ends_with("web") || manifest.ends_with("native") {
         manifest.parent().unwrap()
     } else {
         &manifest

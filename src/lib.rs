@@ -1,5 +1,8 @@
 //! Shared controls and effects for desktop and the WebGPU Gallery.
 pub use gpui;
+pub use gpui_base as base;
+pub mod extensions;
+pub mod motion;
 // A downstream crate can alias Vitra as gpui for macros emitting ::gpui paths.
 pub use gpui::*;
 #[cfg(any(windows, target_os = "linux", target_os = "macos", target_arch = "wasm32"))]

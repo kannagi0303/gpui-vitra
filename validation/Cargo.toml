@@ -16,7 +16,7 @@ image = { version = "0.25", default-features = false, features = ["png"] }
 debug = 0
 
 [target.'cfg(target_os = "macos")'.dependencies]
-gpui_platform_apple = { path = "../crates/gpui_platform_apple", features = ["bench-support"] }
+gpui_platform_apple = { package = "vitra-renderer-metal", path = "../crates/vitra-renderer-metal", features = ["bench-support"] }
 
 [target.'cfg(not(target_os = "macos"))'.dependencies]
-gpui_renderer_wgpu = { path = "../crates/gpui_renderer_wgpu", features = ["bench-support"] }
+gpui_renderer_wgpu = { package = "vitra-renderer-wgpu", path = "../crates/vitra-renderer-wgpu", features = ["bench-support", "gallery-effects"] }

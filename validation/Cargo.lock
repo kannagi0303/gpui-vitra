@@ -1259,75 +1259,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "gpui_platform_apple"
-version = "0.3.0"
-dependencies = [
- "anyhow",
- "async-task",
- "block2",
- "cbindgen",
- "core-foundation",
- "core-foundation-sys",
- "core-graphics",
- "dispatch2",
- "etagere",
- "futures",
- "gpui",
- "gpui_util",
- "image",
- "libc",
- "log",
- "mach2",
- "naga 30.0.2",
- "objc2",
- "objc2-core-foundation",
- "objc2-core-graphics",
- "objc2-core-video",
- "objc2-foundation",
- "objc2-metal",
- "objc2-quartz-core",
- "objc2-security",
- "parking_lot",
- "serde_json",
- "smallvec",
- "thiserror",
- "vitra-glass",
-]
-
-[[package]]
 name = "gpui_refineable"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "924741e3deba138f55e8801224f068d6a9c9c5241f05b641d29e1a5589f9c40f"
 dependencies = [
  "gpui_derive_refineable",
-]
-
-[[package]]
-name = "gpui_renderer_wgpu"
-version = "0.3.0"
-dependencies = [
- "anyhow",
- "bytemuck",
- "cosmic-text",
- "etagere",
- "gpui",
- "gpui_util",
- "image",
- "itertools 0.14.0",
- "js-sys",
- "log",
- "parking_lot",
- "profiling",
- "raw-window-handle",
- "smallvec",
- "swash",
- "ttf-parser",
- "unicode-bidi",
- "unicode-segmentation",
- "vitra-glass",
- "web-sys",
- "wgpu",
 ]
 
 [[package]]
@@ -3733,10 +3670,73 @@ name = "vitra-render-check"
 version = "0.1.0"
 dependencies = [
  "gpui",
- "gpui_platform_apple",
- "gpui_renderer_wgpu",
  "image",
  "vitra-glass",
+ "vitra-renderer-metal",
+ "vitra-renderer-wgpu",
+]
+
+[[package]]
+name = "vitra-renderer-metal"
+version = "0.3.0"
+dependencies = [
+ "anyhow",
+ "async-task",
+ "block2",
+ "cbindgen",
+ "core-foundation",
+ "core-foundation-sys",
+ "core-graphics",
+ "dispatch2",
+ "etagere",
+ "futures",
+ "gpui",
+ "gpui_util",
+ "image",
+ "libc",
+ "log",
+ "mach2",
+ "naga 30.0.2",
+ "objc2",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "objc2-core-video",
+ "objc2-foundation",
+ "objc2-metal",
+ "objc2-quartz-core",
+ "objc2-security",
+ "parking_lot",
+ "serde_json",
+ "smallvec",
+ "thiserror",
+ "vitra-glass",
+]
+
+[[package]]
+name = "vitra-renderer-wgpu"
+version = "0.3.0"
+dependencies = [
+ "anyhow",
+ "bytemuck",
+ "cosmic-text",
+ "etagere",
+ "gpui",
+ "gpui_util",
+ "image",
+ "itertools 0.14.0",
+ "js-sys",
+ "log",
+ "parking_lot",
+ "profiling",
+ "raw-window-handle",
+ "smallvec",
+ "swash",
+ "ttf-parser",
+ "unicode-bidi",
+ "unicode-segmentation",
+ "vitra-glass",
+ "web-sys",
+ "wgpu",
 ]
 
 [[package]]
